@@ -1,0 +1,87 @@
+import { api } from "./api.js";
+
+function amount(value) {
+  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(Number(value) || 0);
+}
+
+function showError(message) {
+  const error = document.querySelector("[data-journey-error]");
+  error.hidden = false;
+  error.textContent = message;
+  document.querySelector("[data-journey-view]").hidden = true;
+}
+
+function updateProgress(journey) {
+  const progress = document.querySelector("[data-journey-progress]");
+  if (!journey.targetAmount || journey.targetAmount <= 0) return;
+  progress.hidden = false;
+  document.querySelector("[data-raised-amount]").textContent = amount(journey.raisedAmount);
+  document.querySelector("[data-target-amount]").textContent = amount(journey.targetAmount);
+  document.querySelector("[data-contribution-total]").textContent = String(journey.contributionCount || 0);
+  const ratio = Math.min(100, Math.round((journey.raisedAmount / journey.targetAmount) * 100));
+  const bar = document.querySelector("[data-progress-bar]");
+  bar.setAttribute("aria-valuenow", String(ratio));
+  document.querySelector("[data-progress-fill]").style.width = `${ratio}%`;
+}
+
+function bindContributionForm(journey) {
+  const form = document.querySelector("[data-contribution-form]");
+  const feedback = document.querySelector("[data-contribution-feedback]");
+  form.querySelector('[name="journeyId"]').value = journey.id;
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = form.querySelector('[type="submit"]');
+    const fields = Object.fromEntries(new FormData(form));
+    button.disabled = true;
+    feedback.textContent = "Saving your pledge…";
+    try {
+      await api("/api/contributions", {
+        method: "POST",
+        body: { journeyId: fields.journeyId, amount: fields.amount, message: fields.message },
+      });
+      feedback.textContent = "Your pledge is saved. No payment has been taken.";
+      journey.raisedAmount = Number(journey.raisedAmount || 0) + Number(fields.amount);
+      journey.contributionCount = Number(journey.contributionCount || 0) + 1;
+      updateProgress(journey);
+      form.elements.message.value = "";
+    } catch (error) {
+      feedback.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+
+export async function initializeJourney() {
+  const view = document.querySelector("[data-journey-view]");
+  if (!view) return;
+  const id = new URLSearchParams(window.location.search).get("id");
+  if (!id) {
+    showError("Open a journey from your WOVEN space or use the private link shared with you.");
+    return;
+  }
+
+  try {
+    const { journey } = await api(`/api/journeys/${encodeURIComponent(id)}`);
+    document.title = `${journey.title} | WOVEN`;
+    document.querySelector("[data-journey-title]").textContent = journey.title;
+    document.querySelector("[data-journey-kind]").textContent = journey.kind || "Shared journey";
+    document.querySelector("[data-journey-summary]").textContent = journey.description || "An aspiration shared with the people who care.";
+    document.querySelector("[data-journey-description-heading]").textContent = `A little room for ${journey.title.toLocaleLowerCase()}.`;
+    document.querySelector("[data-journey-description]").textContent = journey.description || "This journey is an invitation to be part of something meaningful.";
+    document.querySelector("[data-journey-owner]").textContent = journey.ownerName || "someone";
+    view.hidden = false;
+    updateProgress(journey);
+
+    const form = document.querySelector("[data-contribution-form]");
+    const privateNote = document.querySelector("[data-private-note]");
+    if (journey.isOwner) {
+      privateNote.hidden = journey.visibility !== "private";
+    } else {
+      form.hidden = false;
+      bindContributionForm(journey);
+    }
+  } catch (error) {
+    showError(error.status === 404 ? "This journey is private, unavailable, or its link has been turned off." : error.message);
+  }
+}

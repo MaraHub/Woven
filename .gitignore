@@ -1,0 +1,12 @@
+node_modules/
+api/node_modules/
+api/local.settings.json
+.azurite/
+.swa-deploy/
+.env
+.env.*
+!.env.example
+.DS_Store
+
+# Google OAuth download contains a client secret.
+client_secret*.json

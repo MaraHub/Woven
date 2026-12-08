@@ -1,0 +1,15 @@
+{
+  "$schema": "https://aka.ms/azure/static-web-apps-cli/schema",
+  "configurations": {
+    "woven": {
+      "appLocation": ".",
+      "apiLocation": "api",
+      "outputLocation": ".swa-deploy/site",
+      "deploy": {
+        "appLocation": ".",
+        "apiLocation": "api",
+        "outputLocation": ".swa-deploy/site"
+      }
+    }
+  }
+}

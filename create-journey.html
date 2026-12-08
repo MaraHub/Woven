@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f2e8">
+  <meta name="description" content="Create a shared aspiration with WOVEN.">
+  <title>Create Journey | WOVEN</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body data-requires-auth="true">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div data-site-header></div>
+  <main id="main">
+    <section class="page-intro container">
+      <p class="eyebrow">Your journey starts here</p>
+      <h1>What would you love to make happen?</h1>
+      <p class="lead">Start with something that matters to you. You can shape the details as you go.</p>
+    </section>
+    <section class="section--tight container">
+      <form class="card narrow" data-journey-form>
+        <div class="field">
+          <label for="title">What is your aspiration?</label>
+          <input id="title" name="title" placeholder="e.g. Learn to sail" required maxlength="100">
+        </div>
+        <div class="field">
+          <label for="kind">What kind of journey is it?</label>
+          <select id="kind" name="kind">
+            <option>Experience</option>
+            <option>Learn something</option>
+            <option>Something to own</option>
+            <option>Personal goal</option>
+            <option>For my child</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="description">Why does it matter to you?</label>
+          <textarea id="description" name="description" maxlength="2000" placeholder="Share a little about what you'd love to do..."></textarea>
+        </div>
+        <div class="field">
+          <label for="target">Approximate target amount in euros (optional)</label>
+          <input id="target" name="targetAmount" type="number" min="0" max="1000000" step="1" placeholder="e.g. 500">
+        </div>
+        <label class="check-row">
+          <input name="share" type="checkbox" value="yes">
+          <span>Allow people with this private link to view the journey and leave a voluntary pledge.</span>
+        </label>
+        <p class="notice notice--form">Journeys are private by default. Link sharing is optional. Pledges are recorded in WOVEN but no payment is taken.</p>
+        <p class="journey-feedback" data-form-feedback role="status" aria-live="polite"></p>
+        <button class="button" type="submit">Save my journey <span aria-hidden="true">→</span></button>
+      </form>
+    </section>
+  </main>
+  <div data-site-footer></div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f2e8">
+  <meta name="description" content="A shared aspiration on WOVEN.">
+  <title>Shared Journey | WOVEN</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages.css">
+</head>
+<body data-requires-auth="true">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div data-site-header></div>
+  <main id="main">
+    <section class="page-intro container">
+      <p class="eyebrow" data-journey-kind>Shared journey</p>
+      <h1 data-journey-title>Opening this journey…</h1>
+      <p class="lead" data-journey-summary></p>
+    </section>
+    <p class="container journey-feedback" data-journey-error role="status" aria-live="polite" hidden></p>
+    <section class="section--tight container detail-layout" data-journey-view hidden>
+      <div>
+        <figure class="journey-detail-media">
+          <img src="assets/journey-landscape.webp" alt="A winding road through a warm landscape, suggesting a journey ahead">
+        </figure>
+        <div class="section--tight">
+          <p class="eyebrow">Why it matters</p>
+          <h2 data-journey-description-heading>A little room for possibility.</h2>
+          <p data-journey-description></p>
+          <p class="muted small-copy">Started by <span data-journey-owner>someone</span></p>
+        </div>
+      </div>
+      <aside class="card" aria-labelledby="contribute-heading">
+        <p class="eyebrow">Be part of it</p>
+        <h2 class="detail-title" id="contribute-heading">Help make it happen.</h2>
+        <p class="muted">A pledge is voluntary. Choose an amount that feels right, or simply send good wishes.</p>
+        <div data-journey-progress hidden>
+          <div class="journey-progress-copy">
+            <span>€<span data-raised-amount>0</span> pledged</span>
+            <span>of €<span data-target-amount>0</span></span>
+          </div>
+          <div class="progress" role="progressbar" aria-label="Journey pledge progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-progress-bar>
+            <span data-progress-fill></span>
+          </div>
+          <p class="form-note"><span data-contribution-total>0</span> pledges so far.</p>
+        </div>
+        <div class="notice notice--form" data-private-note hidden>This is your private journey. Turn on link sharing from your WOVEN space before inviting someone.</div>
+        <form data-contribution-form hidden>
+          <input type="hidden" name="journeyId">
+          <fieldset class="field">
+            <legend>Choose an amount</legend>
+            <div class="amount-options">
+              <button class="amount-option" type="button" data-amount="20" aria-pressed="false">€20</button>
+              <button class="amount-option" type="button" data-amount="30" aria-pressed="true">€30</button>
+              <button class="amount-option" type="button" data-amount="50" aria-pressed="false">€50</button>
+            </div>
+          </fieldset>
+          <div class="field">
+            <label for="contribution-amount">Your pledge in euros</label>
+            <input id="contribution-amount" name="amount" type="number" min="1" max="1000000" step="1" value="30" required>
+          </div>
+          <div class="field">
+            <label for="message">A message (optional)</label>
+            <textarea id="message" name="message" maxlength="500" placeholder="A few words for them…"></textarea>
+          </div>
+          <p class="journey-feedback" data-contribution-feedback role="status" aria-live="polite"></p>
+          <button class="button" type="submit">Leave a pledge <span aria-hidden="true">→</span></button>
+        </form>
+        <p class="form-note form-note--roomy">Pledges are recorded as a preview of support. No payment is taken or requested.</p>
+      </aside>
+    </section>
+  </main>
+  <div data-site-footer></div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

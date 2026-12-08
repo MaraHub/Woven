@@ -1,0 +1,16 @@
+{
+  "name": "woven-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WOVEN Azure Static Web Apps API",
+  "engines": { "node": ">=20" },
+  "main": "src/index.js",
+  "scripts": {
+    "start": "func start",
+    "install:tools": "npm install --global azure-functions-core-tools@4 --unsafe-perm true"
+  },
+  "dependencies": {
+    "@azure/data-tables": "^13.3.0",
+    "@azure/functions": "^4.7.2"
+  }
+}
