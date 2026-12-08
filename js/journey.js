@@ -22,6 +22,14 @@ function updateProgress(journey) {
   const bar = document.querySelector("[data-progress-bar]");
   bar.setAttribute("aria-valuenow", String(ratio));
   document.querySelector("[data-progress-fill]").style.width = `${ratio}%`;
+  const remaining = Math.max(0, Number(journey.targetAmount) - Number(journey.raisedAmount || 0));
+  const remainingButton = document.querySelector("[data-amount-remaining]");
+  if (remainingButton) {
+    remainingButton.hidden = remaining < 1;
+    remainingButton.dataset.amount = remaining.toFixed(2);
+    remainingButton.textContent = `${new Intl.NumberFormat(undefined, { style: "currency", currency: "EUR", maximumFractionDigits: 2 }).format(remaining)} left`;
+    remainingButton.setAttribute("aria-label", `Pledge the remaining ${amount(remaining)} euros`);
+  }
 }
 
 function bindContributionForm(journey) {
@@ -95,13 +103,10 @@ export async function initializeJourney() {
     const form = document.querySelector("[data-contribution-form]");
     const ownerNote = document.querySelector("[data-owner-note]");
     const privateNote = document.querySelector("[data-private-note]");
-    if (journey.isOwner) {
-      ownerNote.hidden = false;
-      privateNote.hidden = journey.visibility !== "private";
-    } else {
-      form.hidden = false;
-      bindContributionForm(journey);
-    }
+    ownerNote.hidden = !journey.isOwner;
+    privateNote.hidden = !journey.isOwner || journey.visibility !== "private";
+    form.hidden = false;
+    bindContributionForm(journey);
   } catch (error) {
     showError(error.status === 404 ? "This journey is private, unavailable, or its link has been turned off." : error.message);
   }

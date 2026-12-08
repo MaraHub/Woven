@@ -452,7 +452,6 @@ app.http("createContribution", {
     if (message.length > 500) return json(400, { error: "Messages can be up to 500 characters." });
     const journey = await findJourney(journeyId);
     if (!journey || (journey.ownerId !== user.id && journey.visibility !== "unlisted")) return json(404, { error: "We couldn't find that shared journey." });
-    if (journey.ownerId === user.id) return json(400, { error: "You can't add a pledge to your own journey." });
     const contribution = {
       partitionKey: user.id,
       rowKey: randomUUID(),

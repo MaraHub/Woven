@@ -59,7 +59,7 @@
           </div>
           <p class="form-note"><span data-contribution-total>0</span> pledges so far.</p>
         </div>
-        <div class="notice notice--form" data-owner-note hidden>This is your journey. Other signed-in people can record a pledge after opening your shared link. Pledges are not payments.</div>
+        <div class="notice notice--form" data-owner-note hidden>You can record your own pledge here, or share the journey link so others can join in. Pledges are not payments.</div>
         <div class="notice notice--form" data-private-note hidden>This journey is private. Turn on link sharing from your WOVEN space before inviting someone.</div>
         <form data-contribution-form hidden>
           <input type="hidden" name="journeyId">
@@ -69,11 +69,12 @@
               <button class="amount-option" type="button" data-amount="20" aria-pressed="false">€20</button>
               <button class="amount-option" type="button" data-amount="30" aria-pressed="true">€30</button>
               <button class="amount-option" type="button" data-amount="50" aria-pressed="false">€50</button>
+              <button class="amount-option" type="button" data-amount="" data-amount-remaining aria-pressed="false" hidden>Remaining</button>
             </div>
           </fieldset>
           <div class="field">
             <label for="contribution-amount">Your pledge in euros</label>
-            <input id="contribution-amount" name="amount" type="number" min="1" max="1000000" step="1" value="30" required>
+            <input id="contribution-amount" name="amount" type="number" min="1" max="1000000" step="0.01" value="30" required>
           </div>
           <div class="field">
             <label for="message">A message (optional)</label>
