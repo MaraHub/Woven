@@ -89,14 +89,15 @@
 .auth-providers { display: grid; gap: 12px; margin-block: 24px; }
 .auth-providers .button { width: 100%; }
 .provider-mark { width: 20px; height: 20px; flex: 0 0 auto; }
-.journey-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
-.journey-row-copy { min-width: 0; }
+.journey-row { align-items: flex-start; flex-wrap: wrap; }
+.journey-actions { display: flex; min-width: 0; flex: 1 1 100%; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: 12px; }
+.journey-row-copy { min-width: 0; flex: 1 1 180px; }
 .journey-row-copy strong { display: block; overflow-wrap: anywhere; }
-.journey-share { display: flex; align-items: center; gap: 8px; }
-.journey-share input { width: min(250px, 32vw); min-height: 38px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--white); }
+.journey-share { display: flex; min-width: 0; flex: 1 1 270px; align-items: center; flex-wrap: wrap; gap: 8px; }
+.journey-share input { width: auto; min-width: 0; flex: 1 1 180px; min-height: 38px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--white); }
 .dashboard-stats { margin-bottom: 26px; }
-.dashboard-title { margin-bottom: 8px; }
-.dashboard-section-title { margin-bottom: 0; font-size: 1.8rem; }
+.dashboard-title { max-width: 24ch; margin-bottom: 8px; font-size: clamp(2.45rem, 5.2vw, 4.5rem); line-height: 1.04; overflow-wrap: anywhere; }
+.dashboard-section-title { margin-bottom: 0; font-size: clamp(1.45rem, 2.2vw, 1.8rem); }
 .signout-row { margin-top: 18px; text-align: right; }
 
 @media (max-width: 850px) {

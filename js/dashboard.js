@@ -22,6 +22,12 @@ function formatAmount(amount) {
   return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(Number(amount) || 0);
 }
 
+function greetingName(displayName) {
+  const name = String(displayName || "").trim();
+  const firstName = (name.includes("@") ? name.split("@", 1)[0].split(/[._+-]/, 1)[0] : name.split(/\s+/, 1)[0]) || "there";
+  return firstName.charAt(0).toLocaleUpperCase() + firstName.slice(1);
+}
+
 async function setSharing(id, visibility, feedback) {
   try {
     await api(`/api/journeys/${encodeURIComponent(id)}`, { method: "PATCH", body: { visibility } });
@@ -103,7 +109,7 @@ async function loadDashboard(feedback) {
     const contributions = contributionData.contributions || [];
     document.querySelector("[data-own-count]").textContent = String(journeys.length);
     document.querySelector("[data-contribution-count]").textContent = String(contributions.length);
-    document.querySelectorAll("[data-user-name]").forEach((node) => { node.textContent = profile.displayName || "there"; });
+    document.querySelectorAll("[data-user-name]").forEach((node) => { node.textContent = greetingName(profile.displayName); });
 
     own.replaceChildren();
     if (journeys.length) journeys.forEach((journey) => own.append(journeyRow(journey, feedback)));
@@ -111,7 +117,7 @@ async function loadDashboard(feedback) {
 
     part.replaceChildren();
     if (contributions.length) contributions.forEach((contribution) => part.append(contributionRow(contribution)));
-    else part.append(emptyState("Journeys you'll be part of.", "When someone shares a journey with you, open its private link to leave a pledge.", "how-it-works.html", "See how WOVEN works"));
+    else part.append(emptyState("Journeys you'll be part of.", "Open a journey someone has shared with you to record a pledge amount or message. Pledges are recorded only; no payment is taken.", "how-it-works.html", "How pledges work"));
   } catch (error) {
     feedback.textContent = `We couldn't load your WOVEN space. ${error.message}`;
   }
