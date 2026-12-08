@@ -43,6 +43,7 @@ function journeyRow(journey, feedback) {
   const title = element("strong", "", journey.title);
   const kind = element("span", "row-subcopy", journey.kind || "Personal journey");
   copy.append(title, kind);
+  if (journey.productTitle) copy.append(element("span", "row-subcopy journey-product-label", `Linked item: ${journey.productTitle}`));
 
   const actions = element("div", "journey-actions");
   const open = element("a", "text-link", "Open");
@@ -81,6 +82,27 @@ function journeyRow(journey, feedback) {
     actions.append(shareButton);
   }
 
+  const deleteButton = element("button", "text-link journey-delete", "Delete");
+  deleteButton.type = "button";
+  deleteButton.disabled = Number(journey.contributionCount) > 0;
+  if (deleteButton.disabled) {
+    deleteButton.title = "Journeys with recorded pledges can't be deleted.";
+    deleteButton.setAttribute("aria-label", `Delete unavailable for ${journey.title}; pledges have been recorded`);
+  } else {
+    deleteButton.addEventListener("click", async () => {
+      if (!window.confirm(`Delete “${journey.title}”? This can't be undone.`)) return;
+      deleteButton.disabled = true;
+      try {
+        await api(`/api/journeys/${encodeURIComponent(journey.id)}`, { method: "DELETE" });
+        await loadDashboard(feedback);
+      } catch (error) {
+        feedback.textContent = error.message;
+        deleteButton.disabled = false;
+      }
+    });
+  }
+  actions.append(deleteButton);
+  if (deleteButton.disabled) actions.append(element("span", "row-subcopy journey-delete-note", "Pledges recorded"));
   row.append(copy, actions);
   return row;
 }

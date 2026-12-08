@@ -70,12 +70,33 @@ export async function initializeJourney() {
     document.querySelector("[data-journey-description-heading]").textContent = `A little room for ${journey.title.toLocaleLowerCase()}.`;
     document.querySelector("[data-journey-description]").textContent = journey.description || "This journey is an invitation to be part of something meaningful.";
     document.querySelector("[data-journey-owner]").textContent = journey.ownerName || "someone";
+    if (journey.productUrl) {
+      const preview = document.querySelector("[data-product-preview]");
+      const productLink = document.querySelector("[data-product-link]");
+      productLink.href = journey.productResolvedUrl || journey.productUrl;
+      const productTitle = document.querySelector("[data-product-title]");
+      productTitle.textContent = journey.productTitle || "View the linked item";
+      if (journey.productImage) {
+        const image = document.querySelector("[data-product-image]");
+        image.src = journey.productImage;
+        image.alt = journey.productTitle ? "Photo of " + journey.productTitle : "Linked product";
+        image.hidden = false;
+      }
+      if (journey.productPrice != null) {
+        const price = document.querySelector("[data-product-price]");
+        price.textContent = new Intl.NumberFormat(undefined, { style: "currency", currency: journey.productCurrency || "EUR" }).format(Number(journey.productPrice));
+        price.hidden = false;
+      }
+      preview.hidden = false;
+    }
     view.hidden = false;
     updateProgress(journey);
 
     const form = document.querySelector("[data-contribution-form]");
+    const ownerNote = document.querySelector("[data-owner-note]");
     const privateNote = document.querySelector("[data-private-note]");
     if (journey.isOwner) {
+      ownerNote.hidden = false;
       privateNote.hidden = journey.visibility !== "private";
     } else {
       form.hidden = false;

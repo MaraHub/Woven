@@ -91,6 +91,7 @@ function bindJourneyForm() {
       title: fields.title,
       kind: fields.kind,
       description: fields.description,
+      productUrl: fields.productUrl,
       targetAmount: fields.targetAmount,
       visibility: fields.share ? "unlisted" : "private",
     };

@@ -45,6 +45,8 @@
 .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .text-link { color: var(--forest); font-weight: 600; }
 .text-link:hover { color: var(--ochre); }
+button.text-link { padding: 0; border: 0; background: transparent; font: inherit; font-weight: 600; cursor: pointer; }
+button.text-link:disabled { color: var(--muted); cursor: not-allowed; opacity: .7; }
 .pill {
   display: inline-flex;
   align-items: center;
@@ -146,3 +148,9 @@
   .header-actions { width: 100%; justify-content: flex-end; }
   .grid-3, .grid-4 { grid-template-columns: 1fr; }
 }
+
+
+.journey-product-label { display: block; margin-top: 3px; }
+.journey-delete:disabled { color: var(--muted); cursor: not-allowed; opacity: .7; }
+
+.journey-delete-note { flex-basis: 100%; }

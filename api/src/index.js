@@ -1,6 +1,8 @@
 const { app } = require("@azure/functions");
 const { TableClient } = require("@azure/data-tables");
 const { createHash, randomUUID } = require("node:crypto");
+const { lookup } = require("node:dns/promises");
+const { isIP } = require("node:net");
 
 const TABLES = {
   users: "WovenUsers",
@@ -61,8 +63,158 @@ function odata(value) {
 
 async function queryEntities(client, filter) {
   const entities = [];
-  for await (const entity of client.listEntities({ queryOptions: { filter } })) entities.push(entity);
+  const options = filter ? { queryOptions: { filter } } : {};
+  for await (const entity of client.listEntities(options)) entities.push(entity);
   return entities;
+}
+
+
+function isPublicIp(address) {
+  const family = isIP(address);
+  if (family === 4) {
+    const octets = address.split(".").map(Number);
+    const [a, b, c] = octets;
+    return !(a === 0 || a === 10 || a === 127 || a >= 224
+      || (a === 100 && b >= 64 && b <= 127)
+      || (a === 169 && b === 254)
+      || (a === 172 && b >= 16 && b <= 31)
+      || (a === 192 && b === 168)
+      || (a === 192 && b === 0 && c === 0)
+      || (a === 198 && (b === 18 || b === 19)));
+  }
+  if (family === 6) {
+    const normalized = address.toLowerCase();
+    if (normalized.startsWith("::ffff:")) {
+      const mapped = normalized.slice(7);
+      return isIP(mapped) === 4 ? isPublicIp(mapped) : false;
+    }
+    return !(normalized === "::" || normalized === "::1"
+      || /^f[cd]/.test(normalized) || /^fe[89ab]/.test(normalized)
+      || /^ff/.test(normalized));
+  }
+  return false;
+}
+
+async function assertPublicHttpsUrl(url) {
+  if (url.protocol !== "https:" || !url.hostname || url.username || url.password) {
+    throw new Error("Use a public HTTPS product link.");
+  }
+  const host = url.hostname.toLowerCase();
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || isIP(host)) {
+    throw new Error("Product links must point to a public website.");
+  }
+  const addresses = await lookup(host, { all: true, verbatim: true });
+  if (!addresses.length || addresses.some(({ address }) => !isPublicIp(address))) {
+    throw new Error("Product links must point to a public website.");
+  }
+}
+
+function htmlText(value) {
+  return String(value || "")
+    .replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
+    .replace(/&#(\d+);/g, (_match, code) => String.fromCodePoint(Number(code)))
+    .replace(/&#x([\da-f]+);/gi, (_match, code) => String.fromCodePoint(parseInt(code, 16)))
+    .replace(/\s+/g, " ").trim();
+}
+
+function tagAttributes(tag) {
+  const attributes = {};
+  for (const match of tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g)) {
+    attributes[match[1].toLowerCase()] = htmlText(match[2] ?? match[3] ?? match[4]);
+  }
+  return attributes;
+}
+
+function productJsonLd(html) {
+  for (const match of html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    try {
+      const data = JSON.parse(match[1]);
+      const queue = Array.isArray(data) ? [...data] : [data];
+      while (queue.length) {
+        const item = queue.shift();
+        if (!item || typeof item !== "object") continue;
+        if (Array.isArray(item)) { queue.push(...item); continue; }
+        if (item["@graph"]) queue.push(...(Array.isArray(item["@graph"]) ? item["@graph"] : [item["@graph"]]));
+        const type = Array.isArray(item["@type"]) ? item["@type"] : [item["@type"]];
+        if (type.some((value) => String(value).toLowerCase() === "product")) return item;
+      }
+    } catch { /* ignore malformed structured data */ }
+  }
+  return null;
+}
+
+async function extractProductFields(html, baseUrl) {
+  const metas = new Map();
+  for (const match of html.matchAll(/<meta\b[^>]*>/gi)) {
+    const attrs = tagAttributes(match[0]);
+    const key = (attrs.property || attrs.name || "").toLowerCase();
+    if (key && attrs.content) metas.set(key, attrs.content);
+  }
+  const structured = productJsonLd(html) || {};
+  const offers = Array.isArray(structured.offers) ? structured.offers[0] : structured.offers || {};
+  const rawPrice = metas.get("product:price:amount") || offers.price || offers.lowPrice;
+  const price = Number(String(rawPrice || "").replace(/[^\d.,-]/g, "").replace(",", "."));
+  const rawImage = metas.get("og:image") || metas.get("twitter:image")
+    || (Array.isArray(structured.image) ? structured.image[0] : structured.image);
+  let image = typeof rawImage === "object" && rawImage ? rawImage.url || rawImage.contentUrl : rawImage;
+  if (image) {
+    try {
+      const imageUrl = new URL(image, baseUrl);
+      await assertPublicHttpsUrl(imageUrl);
+      image = imageUrl.href;
+    } catch { image = ""; }
+  } else image = "";
+  const titleMatch = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
+  const title = htmlText(metas.get("og:title") || structured.name || (titleMatch && titleMatch[1])).slice(0, 200);
+  const currency = String(metas.get("product:price:currency") || offers.priceCurrency || "EUR").toUpperCase();
+  return {
+    title,
+    image,
+    price: Number.isFinite(price) && price > 0 ? price : null,
+    currency: /^[A-Z]{3}$/.test(currency) ? currency : "EUR",
+  };
+}
+
+async function readProductMetadata(productUrl) {
+  if (!productUrl) return null;
+  let current = new URL(productUrl);
+  try {
+    for (let redirects = 0; redirects <= 3; redirects += 1) {
+      await assertPublicHttpsUrl(current);
+      const response = await fetch(current, {
+        redirect: "manual",
+        signal: AbortSignal.timeout(6500),
+        headers: { Accept: "text/html,application/xhtml+xml", "User-Agent": "WOVEN product preview bot" },
+      });
+      if ([301, 302, 303, 307, 308].includes(response.status)) {
+        const location = response.headers.get("location");
+        if (!location || redirects === 3) break;
+        current = new URL(location, current);
+        continue;
+      }
+      const contentType = response.headers.get("content-type") || "";
+      if (!response.ok || !contentType.toLowerCase().includes("text/html")) break;
+      const reader = response.body?.getReader();
+      if (!reader) break;
+      const chunks = [];
+      let size = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.byteLength;
+        if (size > 1_000_000) {
+          await reader.cancel();
+          break;
+        }
+        chunks.push(value);
+      }
+      if (size > 1_000_000) break;
+      const html = new TextDecoder().decode(Buffer.concat(chunks));
+      return { ...await extractProductFields(html, current), resolvedUrl: current.href };
+    }
+  } catch { /* keep the original link and let the owner fill in the journey manually */ }
+  return { title: "", image: "", price: null, currency: "EUR", resolvedUrl: productUrl };
 }
 
 async function guard(handler, request, context) {
@@ -120,6 +272,12 @@ function safeJourney(journey, raisedAmount = 0, contributionCount = 0) {
     id: journey.id,
     title: journey.title,
     kind: journey.kind,
+    productUrl: journey.productUrl || null,
+    productResolvedUrl: journey.productResolvedUrl || journey.productUrl || null,
+    productTitle: journey.productTitle || null,
+    productImage: journey.productImage || null,
+    productPrice: journey.productPrice ?? null,
+    productCurrency: journey.productCurrency || "EUR",
     description: journey.description,
     targetAmount: journey.targetAmount ?? null,
     visibility: journey.visibility,
@@ -144,9 +302,12 @@ app.http("listJourneys", {
   handler: (request, context) => guard(async (_request, _context, user) => {
     const client = await getTable(TABLES.journeys);
     const entities = await queryEntities(client, `PartitionKey eq '${odata(user.id)}'`);
+    const allPledges = await queryEntities(await getTable(TABLES.contributions), "");
+    const pledgeCounts = new Map();
+    for (const pledge of allPledges) pledgeCounts.set(pledge.journeyId, (pledgeCounts.get(pledge.journeyId) || 0) + 1);
     entities.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
     return json(200, { journeys: entities.map((journey) => ({
-      ...safeJourney(journey),
+      ...safeJourney(journey, 0, pledgeCounts.get(journey.id) || 0),
       shareUrl: journey.visibility === "unlisted" ? `/journey.html?id=${encodeURIComponent(journey.id)}` : null,
     })) });
   }, request, context),
@@ -163,7 +324,21 @@ app.http("createJourney", {
     const title = typeof input.title === "string" ? input.title.trim() : "";
     const description = typeof input.description === "string" ? input.description.trim() : "";
     const kind = ALLOWED_KINDS.has(input.kind) ? input.kind : "Experience";
-    const targetAmount = input.targetAmount === "" || input.targetAmount == null ? null : Number(input.targetAmount);
+    const requestedTarget = input.targetAmount === "" || input.targetAmount == null ? null : Number(input.targetAmount);
+    const rawProductUrl = typeof input.productUrl === "string" ? input.productUrl.trim() : "";
+    let productUrl = "";
+    if (rawProductUrl) {
+      try {
+        const parsed = new URL(rawProductUrl);
+        if (parsed.protocol !== "https:" || parsed.username || parsed.password || rawProductUrl.length > 2048) throw new Error();
+        productUrl = parsed.href;
+      } catch {
+        return json(400, { error: "Enter a valid product link that starts with https://." });
+      }
+    }
+    const product = await readProductMetadata(productUrl);
+    const targetAmount = requestedTarget === null && product?.currency === "EUR"
+      && product.price > 0 && product.price <= 1000000 ? product.price : requestedTarget;
     const visibility = input.visibility === "unlisted" ? "unlisted" : "private";
     if (!title || title.length > 100) return json(400, { error: "Journey titles must be between 1 and 100 characters." });
     if (description.length > 2000) return json(400, { error: "Journey descriptions can be up to 2,000 characters." });
@@ -182,6 +357,12 @@ app.http("createJourney", {
       createdAt: new Date().toISOString(),
     };
     journey.id = journey.rowKey;
+    if (productUrl) journey.productUrl = productUrl;
+    if (product?.resolvedUrl) journey.productResolvedUrl = product.resolvedUrl;
+    if (product?.title) journey.productTitle = product.title;
+    if (product?.image) journey.productImage = product.image;
+    if (product?.price != null) journey.productPrice = product.price;
+    if (product?.currency) journey.productCurrency = product.currency;
     if (targetAmount !== null) journey.targetAmount = targetAmount;
     await (await getTable(TABLES.journeys)).createEntity(journey);
     return json(201, { journey: safeJourney(journey), shareUrl: visibility === "unlisted" ? `/journey.html?id=${journey.id}` : null });
@@ -198,6 +379,22 @@ app.http("getJourney", {
     const contributions = await listJourneyContributions(journey.id);
     const raisedAmount = contributions.reduce((sum, item) => sum + Number(item.amount || 0), 0);
     return json(200, { journey: { ...safeJourney(journey, raisedAmount, contributions.length), isOwner: journey.ownerId === user.id } });
+  }, request, context),
+});
+
+app.http("deleteJourney", {
+  methods: ["DELETE"],
+  authLevel: "anonymous",
+  route: "journeys/{id}",
+  handler: (request, context) => guard(async (req, _context, user) => {
+    const journey = await findJourney(req.params.id);
+    if (!journey || journey.ownerId !== user.id) return json(404, { error: "We couldn't find that journey." });
+    const contributions = await listJourneyContributions(journey.id);
+    if (contributions.length) {
+      return json(409, { error: "This journey has pledges recorded, so it can't be deleted." });
+    }
+    await (await getTable(TABLES.journeys)).deleteEntity(journey.partitionKey, journey.rowKey);
+    return json(200, { deleted: true });
   }, request, context),
 });
 

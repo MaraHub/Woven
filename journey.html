@@ -29,6 +29,15 @@
         <figure class="journey-detail-media">
           <img src="assets/journey-landscape.webp" alt="A winding road through a warm landscape, suggesting a journey ahead">
         </figure>
+        <section class="product-preview card" data-product-preview hidden aria-label="Linked product">
+          <img class="product-preview-image" data-product-image alt="" hidden>
+          <div class="product-preview-copy">
+            <p class="eyebrow">A little inspiration</p>
+            <h2 class="product-preview-title" data-product-title></h2>
+            <p class="muted" data-product-price hidden></p>
+            <a class="text-link" data-product-link target="_blank" rel="noopener noreferrer">View product <span aria-hidden="true">↗</span></a>
+          </div>
+        </section>
         <div class="section--tight">
           <p class="eyebrow">Why it matters</p>
           <h2 data-journey-description-heading>A little room for possibility.</h2>
@@ -50,7 +59,8 @@
           </div>
           <p class="form-note"><span data-contribution-total>0</span> pledges so far.</p>
         </div>
-        <div class="notice notice--form" data-private-note hidden>This is your private journey. Turn on link sharing from your WOVEN space before inviting someone.</div>
+        <div class="notice notice--form" data-owner-note hidden>This is your journey. Other signed-in people can record a pledge after opening your shared link. Pledges are not payments.</div>
+        <div class="notice notice--form" data-private-note hidden>This journey is private. Turn on link sharing from your WOVEN space before inviting someone.</div>
         <form data-contribution-form hidden>
           <input type="hidden" name="journeyId">
           <fieldset class="field">
