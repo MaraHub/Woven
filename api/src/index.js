@@ -33,8 +33,16 @@ function authenticatedUser(request) {
     const claim = (...names) => claims.find((item) => names.includes(item.typ))?.val;
     const email = claim("email", "emails", "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress") || undefined;
     const displayName = claim("name", "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name") || principal.userDetails || "WOVEN member";
+    const rawImageUrl = claim("picture", "photo", "avatar_url");
+    let imageUrl;
+    if (rawImageUrl) {
+      try {
+        const parsed = new URL(rawImageUrl);
+        if (parsed.protocol === "https:" && !parsed.username && !parsed.password && rawImageUrl.length <= 2048) imageUrl = parsed.href;
+      } catch {}
+    }
     const id = createHash("sha256").update(`${principal.identityProvider}:${principal.userId}`).digest("hex");
-    return { id, provider: principal.identityProvider, displayName: String(displayName).slice(0, 120), email };
+    return { id, provider: principal.identityProvider, displayName: String(displayName).slice(0, 120), email, imageUrl };
   } catch {
     return null;
   }
@@ -234,7 +242,12 @@ async function guard(handler, request, context) {
 async function readProfile(user) {
   const client = await getTable(TABLES.users);
   try {
-    return await client.getEntity(user.provider, user.id);
+    const profile = await client.getEntity(user.provider, user.id);
+    if (user.imageUrl && profile.imageUrl !== user.imageUrl) {
+      await client.updateEntity({ partitionKey: user.provider, rowKey: user.id, imageUrl: user.imageUrl }, "Merge");
+      profile.imageUrl = user.imageUrl;
+    }
+    return profile;
   } catch (error) {
     if (error.statusCode !== 404) throw error;
     const profile = {
@@ -246,6 +259,7 @@ async function readProfile(user) {
       createdAt: new Date().toISOString(),
     };
     if (user.email) profile.email = user.email;
+    if (user.imageUrl) profile.imageUrl = user.imageUrl;
     try {
       await client.createEntity(profile);
       return profile;
@@ -305,14 +319,51 @@ app.http("listJourneys", {
     const allPledges = await queryEntities(await getTable(TABLES.contributions), "");
     const pledgeTotals = new Map();
     for (const pledge of allPledges) {
-      const current = pledgeTotals.get(pledge.journeyId) || { count: 0, amount: 0 };
+      const current = pledgeTotals.get(pledge.journeyId) || { count: 0, amount: 0, supporters: new Map() };
       current.count += 1;
       current.amount += Number(pledge.amount) || 0;
+      if (pledge.contributorId) {
+        const supporter = current.supporters.get(pledge.contributorId) || {
+          id: pledge.contributorId,
+          displayName: pledge.contributorName || null,
+          imageUrl: pledge.contributorImage || null,
+          amount: 0,
+          pledgeCount: 0,
+        };
+        supporter.amount += Number(pledge.amount) || 0;
+        supporter.pledgeCount += 1;
+        if (!supporter.displayName && pledge.contributorName) supporter.displayName = pledge.contributorName;
+        if (!supporter.imageUrl && pledge.contributorImage) supporter.imageUrl = pledge.contributorImage;
+        current.supporters.set(pledge.contributorId, supporter);
+      }
       pledgeTotals.set(pledge.journeyId, current);
     }
+    const ownerJourneyIds = new Set(entities.map((journey) => journey.id));
+    const missingProfiles = new Set();
+    for (const pledge of allPledges) {
+      const totals = pledgeTotals.get(pledge.journeyId);
+      const supporter = totals?.supporters.get(pledge.contributorId);
+      if (ownerJourneyIds.has(pledge.journeyId) && supporter && (!supporter.displayName || !supporter.imageUrl) && pledge.contributorId) {
+        missingProfiles.add(pledge.contributorId);
+      }
+    }
+    const profiles = await Promise.all([...missingProfiles].map(async (id) => {
+      const matches = await queryEntities(await getTable(TABLES.users), `RowKey eq '${odata(id)}'`);
+      return [id, matches[0] || null];
+    }));
+    const profilesById = new Map(profiles);
     entities.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
     return json(200, { journeys: entities.map((journey) => ({
       ...safeJourney(journey, pledgeTotals.get(journey.id)?.amount || 0, pledgeTotals.get(journey.id)?.count || 0),
+      contributors: [...(pledgeTotals.get(journey.id)?.supporters.values() || [])].map((supporter) => {
+        const profile = profilesById.get(supporter.id);
+        return {
+          displayName: supporter.displayName || profile?.displayName || "WOVEN member",
+          imageUrl: supporter.imageUrl || profile?.imageUrl || null,
+          amount: supporter.amount,
+          pledgeCount: supporter.pledgeCount,
+        };
+      }),
       shareUrl: journey.visibility === "unlisted" ? `/journey.html?id=${encodeURIComponent(journey.id)}` : null,
     })) });
   }, request, context),
@@ -465,6 +516,7 @@ app.http("createContribution", {
       journeyId: journey.id,
       journeyTitle: journey.title,
       contributorId: user.id,
+      contributorName: user.displayName,
       amount,
       message,
       createdAt: new Date().toISOString(),
@@ -473,6 +525,7 @@ app.http("createContribution", {
     };
     if (journey.productTitle) contribution.productTitle = journey.productTitle;
     if (journey.productImage) contribution.productImage = journey.productImage;
+    if (user.imageUrl) contribution.contributorImage = user.imageUrl;
     contribution.id = contribution.rowKey;
     await (await getTable(TABLES.contributions)).createEntity(contribution);
     return json(201, { contribution: { id: contribution.id, journeyId: contribution.journeyId, journeyTitle: contribution.journeyTitle, productTitle: contribution.productTitle || null, productImage: contribution.productImage || null, amount: contribution.amount, message: contribution.message, createdAt: contribution.createdAt, kind: contribution.kind, status: contribution.status } });

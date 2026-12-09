@@ -45,6 +45,13 @@
 .dashboard-card-funding { margin: auto 0 18px; }
 .dashboard-card-funding-copy { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 7px; font-size: .86rem; }
 .dashboard-card-progress { height: 6px; }
+.dashboard-supporters { margin: 0 0 18px; }
+.dashboard-supporters-label { margin-bottom: 8px; }
+.dashboard-supporter-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.dashboard-supporter { display: flex; min-width: 0; align-items: center; gap: 9px; color: var(--ink); font-size: .88rem; }
+.dashboard-supporter-photo { width: 30px; height: 30px; flex: 0 0 30px; border: 1px solid var(--line); border-radius: 50%; object-fit: cover; background: var(--sage-wash); }
+.dashboard-supporter-name { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dashboard-supporter-amount { flex: 0 0 auto; color: var(--forest); font-size: .84rem; }
 .dashboard-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: auto; padding-top: 18px; border-top: 1px solid var(--line); }
 .dashboard-card-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 14px; }
 .dashboard-private-button, .dashboard-card-actions .journey-delete { font-size: .84rem; }

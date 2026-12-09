@@ -129,6 +129,30 @@ function journeyCard(journey, feedback) {
     content.append(funding);
   }
 
+  const contributors = Array.isArray(journey.contributors) ? journey.contributors : [];
+  if (contributors.length) {
+    const supporterBlock = element("div", "dashboard-supporters");
+    supporterBlock.append(element("p", "eyebrow dashboard-supporters-label", "Pledged by"));
+    const list = element("ul", "dashboard-supporter-list");
+    contributors.forEach((contributor) => {
+      const item = element("li", "dashboard-supporter");
+      if (contributor.imageUrl) {
+        const photo = document.createElement("img");
+        photo.className = "dashboard-supporter-photo";
+        photo.src = contributor.imageUrl;
+        photo.alt = "";
+        photo.loading = "lazy";
+        photo.onerror = () => photo.remove();
+        item.append(photo);
+      }
+      item.append(element("span", "dashboard-supporter-name", contributor.displayName || "WOVEN member"));
+      item.append(element("strong", "dashboard-supporter-amount", formatAmount(contributor.amount, journey.productCurrency || "EUR")));
+      list.append(item);
+    });
+    supporterBlock.append(list);
+    content.append(supporterBlock);
+  }
+
   const footer = element("div", "dashboard-card-footer");
   const open = element("a", "text-link", "View journey");
   open.href = "journey.html?id=" + encodeURIComponent(journey.id);
