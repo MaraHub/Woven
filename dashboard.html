@@ -25,7 +25,6 @@
           <h1 class="dashboard-title">Good to see you, <span data-user-name>there</span>.</h1>
           <p class="muted">Here's what's happening in your world.</p>
         </div>
-        <a class="button" href="create-journey.html">Create a journey <span aria-hidden="true">+</span></a>
       </div>
       <div class="grid grid-2 dashboard-stats">
         <div class="card">
@@ -36,24 +35,30 @@
         <div class="card">
           <p class="eyebrow">You're part of</p>
           <div class="stat" data-contribution-count>—</div>
-          <p class="muted stat-caption">Journeys you've supported</p>
+          <p class="muted stat-caption">Pledges you've made</p>
         </div>
       </div>
-      <div class="dashboard-grid">
-        <section class="card" aria-labelledby="my-journeys-heading">
-          <div class="list-row list-row--flush">
+      <section class="dashboard-collection" aria-labelledby="my-journeys-heading">
+        <div class="dashboard-section-heading">
+          <div>
+            <p class="eyebrow">What you're dreaming up</p>
             <h2 class="dashboard-section-title" id="my-journeys-heading">My journeys</h2>
-            <a class="text-link" href="create-journey.html">Create new <span aria-hidden="true">+</span></a>
           </div>
-          <div data-own-journeys aria-live="polite"></div>
-        </section>
-        <section class="card" aria-labelledby="supported-journeys-heading">
-          <h2 class="dashboard-section-title" id="supported-journeys-heading">Journeys I'm part of</h2>
-          <div data-contributions aria-live="polite"></div>
-          <hr class="rule rule--roomy">
-          <a class="text-link" href="how-it-works.html">How WOVEN works <span aria-hidden="true">→</span></a>
-        </section>
-      </div>
+          <a class="button button--outline dashboard-create-link" href="create-journey.html">Create a journey <span aria-hidden="true">+</span></a>
+        </div>
+        <div class="journey-card-grid" data-own-journeys aria-live="polite"></div>
+      </section>
+
+      <section class="dashboard-collection dashboard-collection--pledges" aria-labelledby="supported-journeys-heading">
+        <div class="dashboard-section-heading">
+          <div>
+            <p class="eyebrow">Kindness in motion</p>
+            <h2 class="dashboard-section-title" id="supported-journeys-heading">Pledges I've made</h2>
+          </div>
+          <a class="text-link dashboard-how-link" href="how-it-works.html">How WOVEN works <span aria-hidden="true">→</span></a>
+        </div>
+        <div class="pledge-card-grid" data-contributions aria-live="polite"></div>
+      </section>
       <section class="section--tight">
         <div class="page-cta">
           <div>

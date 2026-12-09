@@ -303,11 +303,16 @@ app.http("listJourneys", {
     const client = await getTable(TABLES.journeys);
     const entities = await queryEntities(client, `PartitionKey eq '${odata(user.id)}'`);
     const allPledges = await queryEntities(await getTable(TABLES.contributions), "");
-    const pledgeCounts = new Map();
-    for (const pledge of allPledges) pledgeCounts.set(pledge.journeyId, (pledgeCounts.get(pledge.journeyId) || 0) + 1);
+    const pledgeTotals = new Map();
+    for (const pledge of allPledges) {
+      const current = pledgeTotals.get(pledge.journeyId) || { count: 0, amount: 0 };
+      current.count += 1;
+      current.amount += Number(pledge.amount) || 0;
+      pledgeTotals.set(pledge.journeyId, current);
+    }
     entities.sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
     return json(200, { journeys: entities.map((journey) => ({
-      ...safeJourney(journey, 0, pledgeCounts.get(journey.id) || 0),
+      ...safeJourney(journey, pledgeTotals.get(journey.id)?.amount || 0, pledgeTotals.get(journey.id)?.count || 0),
       shareUrl: journey.visibility === "unlisted" ? `/journey.html?id=${encodeURIComponent(journey.id)}` : null,
     })) });
   }, request, context),
@@ -427,6 +432,8 @@ app.http("listContributions", {
       id: item.id,
       journeyId: item.journeyId,
       journeyTitle: item.journeyTitle,
+      productTitle: item.productTitle || null,
+      productImage: item.productImage || null,
       amount: item.amount,
       message: item.message,
       createdAt: item.createdAt,
@@ -464,8 +471,10 @@ app.http("createContribution", {
       kind: "pledge",
       status: "simulated",
     };
+    if (journey.productTitle) contribution.productTitle = journey.productTitle;
+    if (journey.productImage) contribution.productImage = journey.productImage;
     contribution.id = contribution.rowKey;
     await (await getTable(TABLES.contributions)).createEntity(contribution);
-    return json(201, { contribution: { id: contribution.id, journeyId: contribution.journeyId, journeyTitle: contribution.journeyTitle, amount: contribution.amount, message: contribution.message, createdAt: contribution.createdAt, kind: contribution.kind, status: contribution.status } });
+    return json(201, { contribution: { id: contribution.id, journeyId: contribution.journeyId, journeyTitle: contribution.journeyTitle, productTitle: contribution.productTitle || null, productImage: contribution.productImage || null, amount: contribution.amount, message: contribution.message, createdAt: contribution.createdAt, kind: contribution.kind, status: contribution.status } });
   }, request, context),
 });
