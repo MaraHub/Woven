@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f2e8">
-  <meta name="description" content="Your WOVEN gift ideas and pledges.">
-  <title>Your WOVEN Space | WOVEN</title>
+  <meta name="description" content="Your Dwro gift ideas and pledges.">
+  <title>Your Dwro Space | Dwro</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
@@ -19,20 +19,25 @@
   <div data-site-header></div>
   <main id="main">
     <section class="section container" data-dashboard>
-      <div class="dashboard-welcome">
+      <header class="dashboard-welcome">
         <div class="dashboard-welcome-copy">
-          <p class="eyebrow">Your WOVEN space</p>
+          <p class="eyebrow">Your Dwro space</p>
           <h1 class="dashboard-title">Your gifts, made together.</h1>
-          <p class="muted">Good to see you, <span data-user-name>there</span>. Here are your gift ideas and pledges.</p>
+          <p class="muted dashboard-greeting">Good to see you, <span data-user-name>there</span>. Here are your gift ideas and pledges.</p>
         </div>
+        <a class="button dashboard-primary-action" href="create-journey.html"><span aria-hidden="true">＋</span> Create a gift idea</a>
+      </header>
+      <div class="dashboard-feedback" data-dashboard-feedback hidden>
+        <p class="journey-feedback" data-dashboard-feedback-message role="status" aria-live="polite"></p>
+        <button class="text-link" type="button" data-dashboard-retry>Try again</button>
       </div>
       <div class="grid grid-2 dashboard-stats">
-        <div class="card">
+        <div class="card dashboard-stat-card dashboard-stat-card--ideas">
           <p class="eyebrow">Your gift ideas</p>
           <div class="stat" data-own-count>—</div>
           <p class="muted stat-caption">Gifts you're planning</p>
         </div>
-        <div class="card">
+        <div class="card dashboard-stat-card dashboard-stat-card--support">
           <p class="eyebrow">Your pledges</p>
           <div class="stat" data-contribution-count>—</div>
           <p class="muted stat-caption">Pledges you've made</p>
@@ -44,7 +49,6 @@
             <p class="eyebrow">What you’d love to receive</p>
             <h2 class="dashboard-section-title" id="my-journeys-heading">My gift ideas</h2>
           </div>
-          <a class="button button--outline dashboard-create-link" href="create-journey.html">Create a gift idea <span aria-hidden="true">+</span></a>
         </div>
         <div class="journey-card-grid" data-own-journeys aria-live="polite"></div>
       </section>
@@ -55,7 +59,7 @@
             <p class="eyebrow">Kindness in motion</p>
           <h2 class="dashboard-section-title" id="supported-journeys-heading">Pledges I’ve made</h2>
           </div>
-          <a class="text-link dashboard-how-link" href="how-it-works.html">How WOVEN works <span aria-hidden="true">→</span></a>
+          <a class="text-link dashboard-how-link" href="how-it-works.html">How Dwro works <span aria-hidden="true">→</span></a>
         </div>
         <div class="pledge-card-grid" data-contributions aria-live="polite"></div>
       </section>

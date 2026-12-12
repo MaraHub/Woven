@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f2e8">
   <meta name="description" content="Create a gift idea to share with the people you love.">
-  <title>Create a Gift Idea | WOVEN</title>
+  <title>Create a Gift Idea | Dwro</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
@@ -32,11 +32,11 @@
         <div class="field">
           <label for="kind">What kind of gift is it?</label>
           <select id="kind" name="kind">
-            <option>Experience</option>
-            <option>Learn something</option>
-            <option>Something to own</option>
-            <option>Personal goal</option>
-            <option>For my child</option>
+            <option value="Experience">Experience</option>
+            <option value="Learn something">Learn something</option>
+            <option value="Something to own">Something to own</option>
+            <option value="Personal goal">Personal goal</option>
+            <option value="For my child">For my child</option>
           </select>
         </div>
         <div class="field">
@@ -46,7 +46,7 @@
         <div class="field">
           <label for="product-url">Link to the item or experience (optional)</label>
           <input id="product-url" name="productUrl" type="url" inputmode="url" placeholder="https://…">
-          <p class="form-note">WOVEN will try to show the name, photo and price from the link. You can still add your gift idea if the shop blocks previews.</p>
+          <p class="form-note">Dwro will try to show the name, photo and price from the link. You can still add your gift idea if the shop blocks previews.</p>
         </div>
         <div class="field">
           <label for="target">Approximate gift cost in euros (optional)</label>
@@ -56,7 +56,7 @@
           <input name="share" type="checkbox" value="yes">
           <span>Allow people with this private link to view the gift idea and leave a voluntary pledge.</span>
         </label>
-        <p class="notice notice--form">Your gift idea is private by default. Link sharing is optional. Pledges are recorded in WOVEN; no payment is taken.</p>
+        <p class="notice notice--form">Your gift idea is private by default. Link sharing is optional. Pledges are recorded in Dwro; no payment is taken.</p>
         <p class="journey-feedback" data-form-feedback role="status" aria-live="polite"></p>
         <button class="button" type="submit">Save my gift idea <span aria-hidden="true">→</span></button>
       </form>

@@ -5,6 +5,8 @@
       "appLocation": ".",
       "apiLocation": "api",
       "outputLocation": ".swa-deploy/site",
+      "appBuildCommand": "bash scripts/stage-static-site.sh",
+      "apiBuildCommand": "npm install --omit=dev",
       "deploy": {
         "appLocation": ".",
         "apiLocation": "api",

@@ -19,10 +19,11 @@ fi
 
 DEPLOYMENT_TOKEN="$(az staticwebapp secrets list --name "$WOVEN_STATIC_WEB_APP" --resource-group "$WOVEN_RESOURCE_GROUP" --query properties.apiKey --output tsv)"
 
-bash "$SCRIPT_DIR/stage-static-site.sh"
+printf 'Building the site and API for Azure Static Web Apps.\n'
+npx --yes @azure/static-web-apps-cli@latest build woven
 
 SWA_CLI_DEPLOYMENT_TOKEN="$DEPLOYMENT_TOKEN" \
-  npx --yes @azure/static-web-apps-cli@latest deploy --env production
+  npx --yes @azure/static-web-apps-cli@latest deploy woven --env production
 
 SITE_HOST="$(az staticwebapp show --name "$WOVEN_STATIC_WEB_APP" --resource-group "$WOVEN_RESOURCE_GROUP" --query defaultHostname --output tsv)"
 printf '\nWOVEN is published at https://%s\n' "$SITE_HOST"

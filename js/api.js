@@ -1,3 +1,4 @@
+import { t } from "./i18n.js";
 export async function api(path, { method = "GET", body } = {}) {
   const headers = { Accept: "application/json" };
   const options = { method, headers, credentials: "same-origin" };
@@ -10,7 +11,7 @@ export async function api(path, { method = "GET", body } = {}) {
   let payload = {};
   try { payload = await response.json(); } catch { /* use the status fallback below */ }
   if (!response.ok) {
-    const error = new Error(payload.error || `The request failed (${response.status}).`);
+    const error = new Error(t(payload.error || `The request failed (${response.status}).`));
     error.status = response.status;
     throw error;
   }

@@ -1,4 +1,4 @@
-# WOVEN
+# Dwro
 
 A minimalist, editorial-style gifting and shared-aspiration platform. The original paper, forest, serif, and landscape direction remains the visual foundation.
 
@@ -25,17 +25,17 @@ Each HTML file is an independent page. The shared header/footer are mounted into
 
 ## Authentication and data
 
-Authentication uses Google through Azure Static Web Apps. A first successful sign-in creates a WOVEN profile on the first API request. WOVEN stores a provider-scoped user ID and the provider’s display name and email when available; Google keeps the password.
+Authentication uses Google through Azure Static Web Apps. A first successful sign-in creates a Dwro profile on the first API request. Dwro stores a provider-scoped user ID and the provider’s display name and email when available; Google keeps the password.
 
 The Azure Functions API uses Azure Table Storage in one standard storage account. It creates three tables on first use:
 
 | Table | Partition key | Row key | Stored records |
 | --- | --- | --- | --- |
-| `WovenUsers` | Provider | User ID hash | WOVEN profile, display name, email, creation time |
+| `WovenUsers` | Provider | User ID hash | Dwro profile, display name, email, creation time |
 | `WovenJourneys` | Owner ID | Journey ID | Aspiration, description, target, private/unlisted visibility, owner |
 | `WovenContributions` | Contributor ID | Contribution ID | Pledge amount, optional message, journey reference, simulated status |
 
-Journeys are private by default. Owners can explicitly enable an unlisted link or turn link sharing off. A signed-in person with an active link can view a shared journey and leave a pledge. Pledges are database records only; WOVEN does not collect or transfer money. Journey pages show aggregate pledge progress, not other contributors’ names or messages.
+Journeys are private by default. Owners can explicitly enable an unlisted link or turn link sharing off. A signed-in person with an active link can view a shared journey and leave a pledge. Pledges are database records only; Dwro does not collect or transfer money. Journey pages show aggregate pledge progress, not other contributors’ names or messages.
 
 ## Run locally
 
@@ -80,14 +80,14 @@ bash scripts/provision-azure.sh
 
 The script prints the resource names, site URL, and Google OAuth callback URL. In Google Cloud Console, create a Web OAuth client and add the printed callback URL as an authorized redirect URI: `https://<site>/.auth/login/google/callback`.
 
-The provision script stores the Storage Tables connection string in the Static Web App’s server-side application settings. On a new deployment, save Google OAuth credentials once with `scripts/configure-google-auth.sh`. Azure keeps them in server-side settings, so later publishes do not ask for them again. For the existing WOVEN site, Google sign-in is already working, so those credentials are saved; skip configuration and just deploy:
+The provision script stores the Storage Tables connection string in the Static Web App’s server-side application settings. On a new deployment, save Google OAuth credentials once with `scripts/configure-google-auth.sh`. Azure keeps them in server-side settings, so later publishes do not ask for them again. For the existing Dwro site, Google sign-in is already working, so those credentials are saved; skip configuration and just deploy:
 
 ```bash
 export WOVEN_RESOURCE_GROUP="rg-woven-1796766965-23849"
 bash scripts/publish-azure.sh
 ```
 
-The publish script stages the static site into `.swa-deploy/site/` and deploys it together with `api/`. Azure returns the site’s `*.azurestaticapps.net` hostname.
+The publish script stages the static site into `.swa-deploy/site/`, installs the API dependencies, and deploys the site together with `api/`. Azure returns the site’s `*.azurestaticapps.net` hostname.
 
 ### Automatic deployment from GitHub
 
@@ -103,7 +103,7 @@ Copy the output into the secret’s value field; do not share it in chat or comm
 
 ```bash
 git add .
-git commit -m "Initial WOVEN app"
+git commit -m "Initial Dwro app"
 git remote add origin https://github.com/<OWNER>/<REPOSITORY>.git
 git push -u origin main
 ```

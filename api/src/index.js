@@ -26,7 +26,7 @@ function displayNameFor(value, email) {
   const candidate = String(value || "").trim();
   if (candidate && !candidate.includes("@")) return candidate.slice(0, 120);
   const localPart = String(email || candidate).split("@", 1)[0].replace(/[._+-]+/g, " ").trim();
-  if (!localPart) return "WOVEN member";
+  if (!localPart) return "Dwro member";
   return localPart.split(/\s+/).map((part) => part.charAt(0).toLocaleUpperCase() + part.slice(1)).join(" ").slice(0, 120);
 }
 
@@ -205,7 +205,7 @@ async function readProductMetadata(productUrl) {
       const response = await fetch(current, {
         redirect: "manual",
         signal: AbortSignal.timeout(6500),
-        headers: { Accept: "text/html,application/xhtml+xml", "User-Agent": "WOVEN product preview bot" },
+        headers: { Accept: "text/html,application/xhtml+xml", "User-Agent": "Dwro product preview bot" },
       });
       if ([301, 302, 303, 307, 308].includes(response.status)) {
         const location = response.headers.get("location");
@@ -243,9 +243,9 @@ async function guard(handler, request, context) {
   try {
     return await handler(request, context, user);
   } catch (error) {
-    context.error("WOVEN API request failed", error);
+    context.error("Dwro API request failed", error);
     if (error.message === "Azure Storage settings are missing.") {
-      return json(503, { error: "The WOVEN data service is not configured yet." });
+      return json(503, { error: "The Dwro data service is not configured yet." });
     }
     return json(500, { error: "We could not complete that request. Please try again." });
   }

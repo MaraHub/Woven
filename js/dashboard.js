@@ -1,3 +1,4 @@
+import { formatLocale, getLocale, t } from "./i18n.js";
 import { api } from "./api.js";
 
 function element(tag, className, text) {
@@ -5,6 +6,12 @@ function element(tag, className, text) {
   if (className) node.className = className;
   if (text !== undefined) node.textContent = text;
   return node;
+}
+
+function notify(feedback, message) {
+  feedback.textContent = message;
+  const panel = feedback.closest("[data-dashboard-feedback]");
+  if (panel) panel.hidden = false;
 }
 
 function emptyState(title, message, href, linkLabel) {
@@ -19,7 +26,7 @@ function emptyState(title, message, href, linkLabel) {
 }
 
 function formatAmount(value, currency = "EUR") {
-  return new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 2 }).format(Number(value) || 0);
+  return new Intl.NumberFormat(formatLocale(), { style: "currency", currency, maximumFractionDigits: 2 }).format(Number(value) || 0);
 }
 
 function greetingName(displayName) {
@@ -28,7 +35,7 @@ function greetingName(displayName) {
   return firstName.charAt(0).toLocaleUpperCase() + firstName.slice(1);
 }
 
-function giftPlaceholder(label = "A gift in the making") {
+function giftPlaceholder(label = t("A gift in the making")) {
   const placeholder = element("div", "gift-placeholder");
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 80 80");
@@ -68,8 +75,8 @@ async function shareJourney(journey, button, feedback) {
       journey.shareUrl = updated.shareUrl;
     }
     if (navigator.share) {
-      await navigator.share({ title: journey.title, text: "Join me in making this gift happen.", url });
-      feedback.textContent = "Your gift idea is ready to share.";
+      await navigator.share({ title: journey.title, text: t(getLocale() === "el" ? "Έλα να κάνουμε αυτό το δώρο πραγματικότητα." : "Join me in making this gift happen."), url });
+      feedback.textContent = t("Your gift idea is ready to share.");
     } else {
       try {
         await navigator.clipboard.writeText(url);
@@ -84,12 +91,12 @@ async function shareJourney(journey, button, feedback) {
         document.execCommand("copy");
         temporary.remove();
       }
-      button.textContent = "Link copied";
-      feedback.textContent = "Gift link copied to your clipboard.";
-      window.setTimeout(() => { button.textContent = "Share"; }, 2200);
+      button.textContent = t("Link copied");
+      feedback.textContent = t("Gift link copied to your clipboard.");
+      window.setTimeout(() => { button.textContent = t("Share"); }, 2200);
     }
   } catch (error) {
-    if (error.name !== "AbortError") feedback.textContent = error.message || "We couldn't share this gift idea.";
+    if (error.name !== "AbortError") notify(feedback, t(error.message || "We couldn't share this gift idea."));
   }
 }
 
@@ -98,18 +105,18 @@ async function setSharing(id, visibility, feedback) {
     await api("/api/journeys/" + encodeURIComponent(id), { method: "PATCH", body: { visibility } });
     await loadDashboard(feedback);
   } catch (error) {
-    feedback.textContent = error.message;
+    notify(feedback, t(error.message));
   }
 }
 
 async function deleteJourney(journey, button, feedback) {
-  if (!window.confirm("Delete gift idea “" + journey.title + "”? This can't be undone.")) return;
+  if (!window.confirm(t("Delete gift idea “") + journey.title + t("”? This can't be undone."))) return;
   button.disabled = true;
   try {
     await api("/api/journeys/" + encodeURIComponent(journey.id), { method: "DELETE" });
     await loadDashboard(feedback);
   } catch (error) {
-    feedback.textContent = error.message;
+    notify(feedback, t(error.message));
     button.disabled = false;
   }
 }
@@ -121,7 +128,7 @@ function journeyCard(journey, feedback) {
     media.classList.add("dashboard-card-media--product");
     const image = document.createElement("img");
     image.src = journey.productImage;
-    image.alt = journey.productTitle || journey.title || "Gift item";
+    image.alt = journey.productTitle || journey.title || t("Gift item");
     image.loading = "lazy";
     image.onerror = () => { image.remove(); media.classList.remove("dashboard-card-media--product"); media.append(giftPlaceholder()); };
     media.append(image);
@@ -134,12 +141,12 @@ function journeyCard(journey, feedback) {
   card.append(media);
 
   const content = element("div", "dashboard-card-content");
-  content.append(element("p", "eyebrow dashboard-card-kind", journey.kind || "Gift idea"));
+  content.append(element("p", "eyebrow dashboard-card-kind", t(journey.kind || "Gift idea")));
   content.append(element("h3", "dashboard-card-title", journey.title));
   if (journey.productTitle) content.append(element("p", "dashboard-product-title", journey.productTitle));
   const summary = journey.description || (journey.productTitle
-    ? "A thoughtful gift you're looking forward to."
-    : "A meaningful gift idea you're hoping to receive.");
+    ? t("A thoughtful gift you're looking forward to.")
+    : t("A meaningful gift idea you're hoping to receive."));
   content.append(element("p", "dashboard-card-description", summary));
 
   if (Number(journey.targetAmount) > 0) {
@@ -148,7 +155,7 @@ function journeyCard(journey, feedback) {
     const progress = Math.min(100, Math.round((raised / target) * 100));
     const funding = element("div", "dashboard-card-funding");
     const amountLine = element("div", "dashboard-card-funding-copy");
-    amountLine.append(element("span", "", formatAmount(raised)), element("span", "muted", "of " + formatAmount(target)));
+    amountLine.append(element("span", "", formatAmount(raised)), element("span", "muted", t("of ") + formatAmount(target)));
     const track = element("div", "progress dashboard-card-progress");
     const fill = element("span");
     fill.style.width = progress + "%";
@@ -160,7 +167,7 @@ function journeyCard(journey, feedback) {
   const contributors = Array.isArray(journey.contributors) ? journey.contributors : [];
   if (contributors.length) {
     const supporterBlock = element("div", "dashboard-supporters");
-    supporterBlock.append(element("p", "eyebrow dashboard-supporters-label", "Pledged by"));
+    supporterBlock.append(element("p", "eyebrow dashboard-supporters-label", t("Pledged by")));
     const list = element("ul", "dashboard-supporter-list");
     contributors.forEach((contributor) => {
       const item = element("li", "dashboard-supporter");
@@ -173,7 +180,7 @@ function journeyCard(journey, feedback) {
         photo.onerror = () => photo.remove();
         item.append(photo);
       }
-      item.append(element("span", "dashboard-supporter-name", contributor.displayName || "WOVEN member"));
+      item.append(element("span", "dashboard-supporter-name", contributor.displayName || t("Dwro member")));
       item.append(element("strong", "dashboard-supporter-amount", formatAmount(contributor.amount, journey.productCurrency || "EUR")));
       list.append(item);
     });
@@ -182,7 +189,7 @@ function journeyCard(journey, feedback) {
   }
 
   const footer = element("div", "dashboard-card-footer");
-  const open = element("a", "text-link", "View gift idea");
+  const open = element("a", "text-link", t("View gift idea"));
   open.href = "journey.html?id=" + encodeURIComponent(journey.id);
   footer.append(open);
 
@@ -193,18 +200,18 @@ function journeyCard(journey, feedback) {
   actions.append(share);
 
   if (journey.visibility === "unlisted" && journey.shareUrl) {
-    const privateButton = element("button", "text-link dashboard-private-button", "Make private");
+    const privateButton = element("button", "text-link dashboard-private-button", t("Make private"));
     privateButton.type = "button";
     privateButton.addEventListener("click", () => { void setSharing(journey.id, "private", feedback); });
     actions.append(privateButton);
   }
 
-  const remove = element("button", "text-link journey-delete", Number(journey.contributionCount) > 0 ? "Pledges received" : "Delete");
+  const remove = element("button", "text-link journey-delete", Number(journey.contributionCount) > 0 ? t("Pledges received") : t("Delete"));
   remove.type = "button";
   remove.disabled = Number(journey.contributionCount) > 0;
   if (remove.disabled) {
-    remove.title = "Gift ideas with recorded pledges can't be deleted.";
-    remove.setAttribute("aria-label", "Delete unavailable for " + journey.title + "; pledges have been recorded");
+    remove.title = t("Gift ideas with recorded pledges can't be deleted.");
+    remove.setAttribute("aria-label", t("Delete unavailable for ") + journey.title + t("; pledges have been recorded"));
   } else {
     remove.addEventListener("click", () => { void deleteJourney(journey, remove, feedback); });
   }
@@ -223,31 +230,31 @@ function pledgeCard(contribution) {
     media = document.createElement("img");
     media.className = "pledge-card-image";
     media.src = contribution.productImage;
-    media.alt = contribution.productTitle || contribution.journeyTitle || "Gift item";
+    media.alt = contribution.productTitle || contribution.journeyTitle || t("Gift item");
     media.loading = "lazy";
-    media.onerror = () => { media.replaceWith(giftPlaceholder("A gift worth sharing")); };
+    media.onerror = () => { media.replaceWith(giftPlaceholder(t("A gift worth sharing"))); };
   } else {
-    media = giftPlaceholder("A gift worth sharing");
+    media = giftPlaceholder(t("A gift worth sharing"));
     media.classList.add("pledge-card-image");
   }
   const main = element("div", "pledge-card-main");
-  main.append(element("p", "eyebrow", "A pledge made"));
-  main.append(element("h3", "pledge-card-title", contribution.productTitle || contribution.journeyTitle || "A thoughtful gift"));
+  main.append(element("p", "eyebrow", t("A pledge made")));
+  main.append(element("h3", "pledge-card-title", contribution.productTitle || contribution.journeyTitle || t("A thoughtful gift")));
   if (contribution.productTitle && contribution.journeyTitle) {
-    main.append(element("p", "muted pledge-card-journey", "For " + contribution.journeyTitle));
+    main.append(element("p", "muted pledge-card-journey", t("For ") + contribution.journeyTitle));
   }
   const meta = element("div", "pledge-card-meta");
   meta.append(element("strong", "pledge-card-amount", formatAmount(contribution.amount)));
   if (contribution.createdAt) {
     const date = new Date(contribution.createdAt);
     if (!Number.isNaN(date.getTime())) {
-      meta.append(element("span", "muted", new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(date)));
+      meta.append(element("span", "muted", new Intl.DateTimeFormat(formatLocale(), { dateStyle: "medium" }).format(date)));
     }
   }
   main.append(meta);
   if (contribution.message) main.append(element("p", "pledge-card-message", "“" + contribution.message + "”"));
   if (contribution.journeyId) {
-    const open = element("a", "text-link", "View gift idea");
+    const open = element("a", "text-link", t("View gift idea"));
     open.href = "journey.html?id=" + encodeURIComponent(contribution.journeyId);
     main.append(open);
   }
@@ -258,6 +265,8 @@ function pledgeCard(contribution) {
 async function loadDashboard(feedback) {
   const own = document.querySelector("[data-own-journeys]");
   const part = document.querySelector("[data-contributions]");
+  const panel = feedback.closest("[data-dashboard-feedback]");
+  if (panel) panel.hidden = true;
   feedback.textContent = "";
   try {
     const [journeyData, contributionData, profile] = await Promise.all([
@@ -273,22 +282,21 @@ async function loadDashboard(feedback) {
 
     own.replaceChildren();
     if (journeys.length) journeys.forEach((journey) => own.append(journeyCard(journey, feedback)));
-    else own.append(emptyState("Start with a gift idea.", "Choose something you would love to receive, learn or experience.", "create-journey.html", "Create your first gift idea"));
+    else own.append(emptyState(t("Start with a gift idea."), t("Choose something you would love to receive, learn or experience."), "create-journey.html", t("Create your first gift idea")));
 
     part.replaceChildren();
     if (contributions.length) contributions.forEach((contribution) => part.append(pledgeCard(contribution)));
-    else part.append(emptyState("Your first pledge starts with an invitation.", "When someone shares a gift idea, you can choose whether to pledge. No payment is taken.", "how-it-works.html", "How WOVEN works"));
+    else part.append(emptyState(t("Your first pledge starts with an invitation."), t("When someone shares a gift idea, you can choose whether to pledge. No payment is taken."), "how-it-works.html", t("How Dwro works")));
   } catch (error) {
-    feedback.textContent = "We couldn't load your WOVEN space. " + error.message;
+    notify(feedback, t("We couldn't load your Dwro space. ") + t(error.message));
   }
 }
 
 export function initializeDashboard() {
   const dashboard = document.querySelector("[data-dashboard]");
   if (!dashboard) return;
-  const feedback = element("p", "journey-feedback");
-  feedback.setAttribute("role", "status");
-  feedback.setAttribute("aria-live", "polite");
-  dashboard.querySelector(".dashboard-welcome").after(feedback);
+  const feedback = dashboard.querySelector("[data-dashboard-feedback-message]");
+  const retry = dashboard.querySelector("[data-dashboard-retry]");
+  retry?.addEventListener("click", () => { void loadDashboard(feedback); });
   void loadDashboard(feedback);
 }

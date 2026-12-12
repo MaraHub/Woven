@@ -105,7 +105,7 @@ button.text-link:disabled { color: var(--muted); cursor: not-allowed; opacity: .
 .journey-share { display: flex; min-width: 0; flex: 1 1 270px; align-items: center; flex-wrap: wrap; gap: 8px; }
 .journey-share input { width: auto; min-width: 0; flex: 1 1 180px; min-height: 38px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--white); }
 .dashboard-stats { margin-bottom: 26px; }
-.dashboard-title { max-width: 24ch; margin-bottom: 8px; font-size: clamp(2.45rem, 5.2vw, 4.5rem); line-height: 1.04; overflow-wrap: anywhere; }
+.dashboard-title { max-width: 22ch; margin-bottom: 10px; font-size: clamp(2.25rem, 4vw, 3.65rem); line-height: 1.08; overflow-wrap: anywhere; }
 .dashboard-section-title { margin-bottom: 0; font-size: clamp(1.45rem, 2.2vw, 1.8rem); }
 .signout-row { margin-top: 18px; text-align: right; }
 
@@ -162,3 +162,24 @@ button.text-link:disabled { color: var(--muted); cursor: not-allowed; opacity: .
 .journey-delete:disabled { color: var(--muted); cursor: not-allowed; opacity: .7; }
 
 .journey-delete-note { flex-basis: 100%; }
+
+.locale-toggle { min-height: 38px; padding: 0 7px; border: 0; background: transparent; color: var(--forest); font-size: .82rem; font-weight: 700; cursor: pointer; }
+.locale-toggle:hover { color: var(--ochre-ink); }
+.brand { width: 130px; }
+.brand img { max-height: 46px; }
+@media (max-width: 680px) { .brand { width: 110px; } .header-actions { gap: 7px; } .locale-toggle { padding-inline: 5px; font-size: .76rem; } }
+
+.dashboard-stat-card { position: relative; min-height: 144px; padding: 23px 26px; overflow: hidden; }
+.dashboard-stat-card::after { position: absolute; right: -24px; bottom: -48px; width: 140px; height: 140px; border: 1px solid var(--line); border-radius: 50%; content: ""; opacity: .7; }
+.dashboard-stat-card--ideas { background: linear-gradient(135deg, var(--card-wash), #f2ecdf); }
+.dashboard-stat-card--support { background: linear-gradient(135deg, var(--card-wash), var(--sage-wash)); }
+.dashboard-stat-card .stat { font-size: 2rem; }
+.dashboard-stat-card .stat-caption { margin-top: 6px; font-size: .9rem; }
+.dashboard-feedback { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: -4px 0 24px; padding: 14px 18px; border: 1px solid var(--line); border-left: 3px solid var(--ochre); border-radius: 10px; background: var(--card-wash); }
+.dashboard-feedback[hidden] { display: none; }
+.dashboard-feedback p { margin: 0; }
+.dashboard-primary-action { flex: 0 0 auto; }
+@media (max-width: 760px) { .dashboard-primary-action { width: 100%; } .dashboard-stat-card { min-height: 126px; } }
+:lang(el) h1, :lang(el) h2, :lang(el) h3 { letter-spacing: -.012em; }
+:lang(el) .dashboard-title { max-width: 20ch; font-size: clamp(2.15rem, 3.5vw, 3.25rem); line-height: 1.12; }
+:lang(el) .hero-home h1 { max-width: 900px; font-size: clamp(2.4rem, 5.6vw, 4.2rem); line-height: 1.13; }
