@@ -22,6 +22,14 @@ function json(status, body) {
   return { status, jsonBody: body, headers: { "content-type": "application/json; charset=utf-8" } };
 }
 
+function displayNameFor(value, email) {
+  const candidate = String(value || "").trim();
+  if (candidate && !candidate.includes("@")) return candidate.slice(0, 120);
+  const localPart = String(email || candidate).split("@", 1)[0].replace(/[._+-]+/g, " ").trim();
+  if (!localPart) return "WOVEN member";
+  return localPart.split(/\s+/).map((part) => part.charAt(0).toLocaleUpperCase() + part.slice(1)).join(" ").slice(0, 120);
+}
+
 function authenticatedUser(request) {
   const encoded = request.headers.get("x-ms-client-principal");
   if (!encoded) return null;
@@ -32,7 +40,11 @@ function authenticatedUser(request) {
     const claims = Array.isArray(principal.claims) ? principal.claims : [];
     const claim = (...names) => claims.find((item) => names.includes(item.typ))?.val;
     const email = claim("email", "emails", "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress") || undefined;
-    const displayName = claim("name", "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name") || principal.userDetails || "WOVEN member";
+    const givenName = claim("given_name", "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/givenname");
+    const familyName = claim("family_name", "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/surname");
+    const rawDisplayName = claim("name", "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name")
+      || [givenName, familyName].filter(Boolean).join(" ")
+      || principal.userDetails;
     const rawImageUrl = claim("picture", "photo", "avatar_url");
     let imageUrl;
     if (rawImageUrl) {
@@ -42,7 +54,7 @@ function authenticatedUser(request) {
       } catch {}
     }
     const id = createHash("sha256").update(`${principal.identityProvider}:${principal.userId}`).digest("hex");
-    return { id, provider: principal.identityProvider, displayName: String(displayName).slice(0, 120), email, imageUrl };
+    return { id, provider: principal.identityProvider, displayName: displayNameFor(rawDisplayName, email), email, imageUrl };
   } catch {
     return null;
   }
@@ -243,10 +255,19 @@ async function readProfile(user) {
   const client = await getTable(TABLES.users);
   try {
     const profile = await client.getEntity(user.provider, user.id);
+    const updates = { partitionKey: user.provider, rowKey: user.id };
+    const updatedName = String(profile.displayName || "").includes("@")
+      ? user.displayName
+      : displayNameFor(profile.displayName, profile.email || user.email);
+    if (updatedName !== profile.displayName) {
+      updates.displayName = updatedName;
+      profile.displayName = updatedName;
+    }
     if (user.imageUrl && profile.imageUrl !== user.imageUrl) {
-      await client.updateEntity({ partitionKey: user.provider, rowKey: user.id, imageUrl: user.imageUrl }, "Merge");
+      updates.imageUrl = user.imageUrl;
       profile.imageUrl = user.imageUrl;
     }
+    if (Object.keys(updates).length > 2) await client.updateEntity(updates, "Merge");
     return profile;
   } catch (error) {
     if (error.statusCode !== 404) throw error;
@@ -343,7 +364,7 @@ app.http("listJourneys", {
     for (const pledge of allPledges) {
       const totals = pledgeTotals.get(pledge.journeyId);
       const supporter = totals?.supporters.get(pledge.contributorId);
-      if (ownerJourneyIds.has(pledge.journeyId) && supporter && (!supporter.displayName || !supporter.imageUrl) && pledge.contributorId) {
+      if (ownerJourneyIds.has(pledge.journeyId) && supporter && (!supporter.displayName || supporter.displayName.includes("@") || !supporter.imageUrl) && pledge.contributorId) {
         missingProfiles.add(pledge.contributorId);
       }
     }
@@ -358,7 +379,7 @@ app.http("listJourneys", {
       contributors: [...(pledgeTotals.get(journey.id)?.supporters.values() || [])].map((supporter) => {
         const profile = profilesById.get(supporter.id);
         return {
-          displayName: supporter.displayName || profile?.displayName || "WOVEN member",
+          displayName: displayNameFor(supporter.displayName || profile?.displayName, profile?.email),
           imageUrl: supporter.imageUrl || profile?.imageUrl || null,
           amount: supporter.amount,
           pledgeCount: supporter.pledgeCount,
@@ -375,8 +396,8 @@ app.http("createJourney", {
   route: "journeys",
   handler: (request, context) => guard(async (req, _context, user) => {
     let input;
-    try { input = await req.json(); } catch { return json(400, { error: "Enter the journey details and try again." }); }
-    if (!input || typeof input !== "object") return json(400, { error: "Enter the journey details and try again." });
+    try { input = await req.json(); } catch { return json(400, { error: "Enter the gift idea details and try again." }); }
+    if (!input || typeof input !== "object") return json(400, { error: "Enter the gift idea details and try again." });
     const title = typeof input.title === "string" ? input.title.trim() : "";
     const description = typeof input.description === "string" ? input.description.trim() : "";
     const kind = ALLOWED_KINDS.has(input.kind) ? input.kind : "Experience";
@@ -396,8 +417,8 @@ app.http("createJourney", {
     const targetAmount = requestedTarget === null && product?.currency === "EUR"
       && product.price > 0 && product.price <= 1000000 ? product.price : requestedTarget;
     const visibility = input.visibility === "unlisted" ? "unlisted" : "private";
-    if (!title || title.length > 100) return json(400, { error: "Journey titles must be between 1 and 100 characters." });
-    if (description.length > 2000) return json(400, { error: "Journey descriptions can be up to 2,000 characters." });
+    if (!title || title.length > 100) return json(400, { error: "Gift idea titles must be between 1 and 100 characters." });
+    if (description.length > 2000) return json(400, { error: "Gift idea descriptions can be up to 2,000 characters." });
     if (targetAmount !== null && (!Number.isFinite(targetAmount) || targetAmount < 0 || targetAmount > 1000000)) {
       return json(400, { error: "Enter a valid target amount, up to €1,000,000." });
     }
@@ -431,7 +452,7 @@ app.http("getJourney", {
   route: "journeys/{id}",
   handler: (request, context) => guard(async (req, _context, user) => {
     const journey = await findJourney(req.params.id);
-    if (!journey || (journey.ownerId !== user.id && journey.visibility !== "unlisted")) return json(404, { error: "We couldn't find that shared journey." });
+    if (!journey || (journey.ownerId !== user.id && journey.visibility !== "unlisted")) return json(404, { error: "We couldn't find that shared gift idea." });
     const contributions = await listJourneyContributions(journey.id);
     const raisedAmount = contributions.reduce((sum, item) => sum + Number(item.amount || 0), 0);
     return json(200, { journey: { ...safeJourney(journey, raisedAmount, contributions.length), isOwner: journey.ownerId === user.id } });
@@ -444,10 +465,10 @@ app.http("deleteJourney", {
   route: "journeys/{id}",
   handler: (request, context) => guard(async (req, _context, user) => {
     const journey = await findJourney(req.params.id);
-    if (!journey || journey.ownerId !== user.id) return json(404, { error: "We couldn't find that journey." });
+    if (!journey || journey.ownerId !== user.id) return json(404, { error: "We couldn't find that gift idea." });
     const contributions = await listJourneyContributions(journey.id);
     if (contributions.length) {
-      return json(409, { error: "This journey has pledges recorded, so it can't be deleted." });
+      return json(409, { error: "This gift idea has pledges recorded, so it can't be deleted." });
     }
     await (await getTable(TABLES.journeys)).deleteEntity(journey.partitionKey, journey.rowKey);
     return json(200, { deleted: true });
@@ -460,11 +481,11 @@ app.http("updateJourneySharing", {
   route: "journeys/{id}",
   handler: (request, context) => guard(async (req, _context, user) => {
     let input;
-    try { input = await req.json(); } catch { return json(400, { error: "Choose whether this journey is private or shared." }); }
-    if (!input || typeof input !== "object") return json(400, { error: "Choose whether this journey is private or shared." });
+    try { input = await req.json(); } catch { return json(400, { error: "Choose whether this gift idea is private or shared." }); }
+    if (!input || typeof input !== "object") return json(400, { error: "Choose whether this gift idea is private or shared." });
     if (!["private", "unlisted"].includes(input.visibility)) return json(400, { error: "Choose a valid sharing setting." });
     const journey = await findJourney(req.params.id);
-    if (!journey || journey.ownerId !== user.id) return json(404, { error: "We couldn't find that journey." });
+    if (!journey || journey.ownerId !== user.id) return json(404, { error: "We couldn't find that gift idea." });
     journey.visibility = input.visibility;
     await (await getTable(TABLES.journeys)).updateEntity(journey, "Replace");
     return json(200, { journey: safeJourney(journey), shareUrl: journey.visibility === "unlisted" ? `/journey.html?id=${journey.id}` : null });
@@ -505,11 +526,11 @@ app.http("createContribution", {
     const journeyId = typeof input.journeyId === "string" ? input.journeyId : "";
     const amount = Number(input.amount);
     const message = typeof input.message === "string" ? input.message.trim() : "";
-    if (!journeyId) return json(400, { error: "Choose a journey to support." });
+    if (!journeyId) return json(400, { error: "Choose a gift idea to support." });
     if (!Number.isFinite(amount) || amount < 1 || amount > 1000000) return json(400, { error: "Enter a pledge between €1 and €1,000,000." });
     if (message.length > 500) return json(400, { error: "Messages can be up to 500 characters." });
     const journey = await findJourney(journeyId);
-    if (!journey || (journey.ownerId !== user.id && journey.visibility !== "unlisted")) return json(404, { error: "We couldn't find that shared journey." });
+    if (!journey || (journey.ownerId !== user.id && journey.visibility !== "unlisted")) return json(404, { error: "We couldn't find that shared gift idea." });
     const contribution = {
       partitionKey: user.id,
       rowKey: randomUUID(),

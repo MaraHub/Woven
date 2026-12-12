@@ -13,9 +13,9 @@ function renderShell() {
     <header class="site-header">
       <div class="container header-inner">
         <a class="brand" href="index.html" aria-label="WOVEN home"><img src="assets/woven-wordmark.png" alt="WOVEN"></a>
-        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation"><span class="sr-only">Toggle navigation</span><span></span><span></span></button>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation" aria-label="Open menu"><span class="sr-only">Toggle navigation</span><span></span><span></span><span></span></button>
         <nav class="primary-nav" id="primary-navigation" aria-label="Main navigation">${nav}</nav>
-        <div class="header-actions"><a class="sign-in" href="sign-in.html">Sign in</a><a class="button button--small" href="create-account.html">Create account</a></div>
+        <div class="header-actions"><a class="button button--small" href="sign-in.html">Get started</a></div>
       </div>
     </header>`;
   const footer = `
@@ -41,11 +41,13 @@ function renderShell() {
   if (toggle && navigation) {
     const closeMenu = () => {
       toggle.setAttribute("aria-expanded", "false");
+      toggle.setAttribute("aria-label", "Open menu");
       navigation.classList.remove("is-open");
     };
     toggle.addEventListener("click", () => {
       const open = toggle.getAttribute("aria-expanded") === "true";
       toggle.setAttribute("aria-expanded", String(!open));
+      toggle.setAttribute("aria-label", open ? "Open menu" : "Close menu");
       navigation.classList.toggle("is-open", !open);
     });
     navigation.addEventListener("click", (event) => {
@@ -71,7 +73,7 @@ function configureProviderLinks() {
 function updateHeaderForUser() {
   const actions = document.querySelector(".header-actions");
   if (actions) {
-    actions.innerHTML = '<a class="sign-in" href="dashboard.html">Your WOVEN space</a><a class="button button--small" href="dashboard.html">Open dashboard</a>';
+    actions.innerHTML = '<a class="button button--small" href="dashboard.html">My gifts</a>';
   }
 }
 
@@ -96,7 +98,7 @@ function bindJourneyForm() {
       visibility: fields.share ? "unlisted" : "private",
     };
     button.disabled = true;
-    setFormFeedback(form, "Saving your journey…");
+    setFormFeedback(form, "Saving your gift idea…");
     try {
       await api("/api/journeys", { method: "POST", body });
       window.location.assign("dashboard.html?created=1");
@@ -115,24 +117,6 @@ function bindContributionAmountOptions() {
     const field = document.querySelector("#contribution-amount");
     if (field) field.value = button.dataset.amount;
   }));
-}
-
-function observeJourneyScene() {
-  const scene = document.querySelector("[data-scroll-scene]");
-  if (!scene) return;
-  if (!("IntersectionObserver" in window)) {
-    scene.classList.add("is-visible");
-    return;
-  }
-  const observer = new IntersectionObserver((entries, currentObserver) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add("is-visible");
-        currentObserver.unobserve(entry.target);
-      }
-    });
-  }, { threshold: .15 });
-  observer.observe(scene);
 }
 
 async function initializeIdentity() {
@@ -159,6 +143,5 @@ export async function initializeSite() {
   configureProviderLinks();
   bindJourneyForm();
   bindContributionAmountOptions();
-  observeJourneyScene();
   return initializeIdentity();
 }

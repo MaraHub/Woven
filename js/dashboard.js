@@ -28,6 +28,29 @@ function greetingName(displayName) {
   return firstName.charAt(0).toLocaleUpperCase() + firstName.slice(1);
 }
 
+function giftPlaceholder(label = "A gift in the making") {
+  const placeholder = element("div", "gift-placeholder");
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 80 80");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("aria-hidden", "true");
+  const shapes = [
+    ["rect", { x: "13", y: "32", width: "54", height: "38", rx: "3" }],
+    ["path", { d: "M10 25h60v12H10zM37 25h8v45h-8z" }],
+    ["path", { d: "M40 25c-17 0-22-15-12-15 7 0 12 15 12 15Zm0 0c17 0 22-15 12-15-7 0-12 15-12 15Z" }],
+  ];
+  shapes.forEach(([tag, attributes]) => {
+    const shape = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    Object.entries(attributes).forEach(([key, value]) => shape.setAttribute(key, value));
+    shape.setAttribute("stroke", "currentColor");
+    shape.setAttribute("stroke-width", "2.5");
+    shape.setAttribute("stroke-linejoin", "round");
+    svg.append(shape);
+  });
+  placeholder.append(svg, element("span", "", label));
+  return placeholder;
+}
+
 function journeyUrl(journey) {
   return new URL(journey.shareUrl || ("journey.html?id=" + encodeURIComponent(journey.id)), window.location.href).href;
 }
@@ -45,8 +68,8 @@ async function shareJourney(journey, button, feedback) {
       journey.shareUrl = updated.shareUrl;
     }
     if (navigator.share) {
-      await navigator.share({ title: journey.title, text: "Join me on this WOVEN journey.", url });
-      feedback.textContent = "Your journey is ready to share.";
+      await navigator.share({ title: journey.title, text: "Join me in making this gift happen.", url });
+      feedback.textContent = "Your gift idea is ready to share.";
     } else {
       try {
         await navigator.clipboard.writeText(url);
@@ -62,11 +85,11 @@ async function shareJourney(journey, button, feedback) {
         temporary.remove();
       }
       button.textContent = "Link copied";
-      feedback.textContent = "Journey link copied to your clipboard.";
+      feedback.textContent = "Gift link copied to your clipboard.";
       window.setTimeout(() => { button.textContent = "Share"; }, 2200);
     }
   } catch (error) {
-    if (error.name !== "AbortError") feedback.textContent = error.message || "We couldn't share this journey.";
+    if (error.name !== "AbortError") feedback.textContent = error.message || "We couldn't share this gift idea.";
   }
 }
 
@@ -80,7 +103,7 @@ async function setSharing(id, visibility, feedback) {
 }
 
 async function deleteJourney(journey, button, feedback) {
-  if (!window.confirm("Delete “" + journey.title + "”? This can't be undone.")) return;
+  if (!window.confirm("Delete gift idea “" + journey.title + "”? This can't be undone.")) return;
   button.disabled = true;
   try {
     await api("/api/journeys/" + encodeURIComponent(journey.id), { method: "DELETE" });
@@ -94,24 +117,29 @@ async function deleteJourney(journey, button, feedback) {
 function journeyCard(journey, feedback) {
   const card = element("article", "dashboard-journey-card");
   const media = element("div", "dashboard-card-media");
-  const image = document.createElement("img");
-  image.src = journey.productImage || "assets/journey-landscape.webp";
-  image.alt = journey.productImage ? (journey.productTitle || journey.title) : "WOVEN landscape";
-  image.loading = "lazy";
-  image.onerror = () => { image.onerror = null; image.src = "assets/journey-landscape.webp"; };
-  media.append(image);
+  if (journey.productImage) {
+    media.classList.add("dashboard-card-media--product");
+    const image = document.createElement("img");
+    image.src = journey.productImage;
+    image.alt = journey.productTitle || journey.title || "Gift item";
+    image.loading = "lazy";
+    image.onerror = () => { image.remove(); media.classList.remove("dashboard-card-media--product"); media.append(giftPlaceholder()); };
+    media.append(image);
+  } else {
+    media.append(giftPlaceholder());
+  }
   if (journey.productPrice != null) {
     media.append(element("span", "dashboard-product-price", formatAmount(journey.productPrice, journey.productCurrency || "EUR")));
   }
   card.append(media);
 
   const content = element("div", "dashboard-card-content");
-  content.append(element("p", "eyebrow dashboard-card-kind", journey.kind || "Personal journey"));
+  content.append(element("p", "eyebrow dashboard-card-kind", journey.kind || "Gift idea"));
   content.append(element("h3", "dashboard-card-title", journey.title));
   if (journey.productTitle) content.append(element("p", "dashboard-product-title", journey.productTitle));
   const summary = journey.description || (journey.productTitle
-    ? "A little inspiration for this journey."
-    : "A possibility you're making room for.");
+    ? "A thoughtful gift you're looking forward to."
+    : "A meaningful gift idea you're hoping to receive.");
   content.append(element("p", "dashboard-card-description", summary));
 
   if (Number(journey.targetAmount) > 0) {
@@ -154,7 +182,7 @@ function journeyCard(journey, feedback) {
   }
 
   const footer = element("div", "dashboard-card-footer");
-  const open = element("a", "text-link", "View journey");
+  const open = element("a", "text-link", "View gift idea");
   open.href = "journey.html?id=" + encodeURIComponent(journey.id);
   footer.append(open);
 
@@ -175,7 +203,7 @@ function journeyCard(journey, feedback) {
   remove.type = "button";
   remove.disabled = Number(journey.contributionCount) > 0;
   if (remove.disabled) {
-    remove.title = "Journeys with recorded pledges can't be deleted.";
+    remove.title = "Gift ideas with recorded pledges can't be deleted.";
     remove.setAttribute("aria-label", "Delete unavailable for " + journey.title + "; pledges have been recorded");
   } else {
     remove.addEventListener("click", () => { void deleteJourney(journey, remove, feedback); });
@@ -190,15 +218,21 @@ function journeyCard(journey, feedback) {
 
 function pledgeCard(contribution) {
   const card = element("article", "pledge-card");
-  const image = document.createElement("img");
-  image.className = "pledge-card-image";
-  image.src = contribution.productImage || "assets/journey-landscape.webp";
-  image.alt = contribution.productImage ? (contribution.productTitle || contribution.journeyTitle || "Journey") : "WOVEN landscape";
-  image.loading = "lazy";
-  image.onerror = () => { image.onerror = null; image.src = "assets/journey-landscape.webp"; };
+  let media;
+  if (contribution.productImage) {
+    media = document.createElement("img");
+    media.className = "pledge-card-image";
+    media.src = contribution.productImage;
+    media.alt = contribution.productTitle || contribution.journeyTitle || "Gift item";
+    media.loading = "lazy";
+    media.onerror = () => { media.replaceWith(giftPlaceholder("A gift worth sharing")); };
+  } else {
+    media = giftPlaceholder("A gift worth sharing");
+    media.classList.add("pledge-card-image");
+  }
   const main = element("div", "pledge-card-main");
   main.append(element("p", "eyebrow", "A pledge made"));
-  main.append(element("h3", "pledge-card-title", contribution.productTitle || contribution.journeyTitle || "A shared journey"));
+  main.append(element("h3", "pledge-card-title", contribution.productTitle || contribution.journeyTitle || "A thoughtful gift"));
   if (contribution.productTitle && contribution.journeyTitle) {
     main.append(element("p", "muted pledge-card-journey", "For " + contribution.journeyTitle));
   }
@@ -213,11 +247,11 @@ function pledgeCard(contribution) {
   main.append(meta);
   if (contribution.message) main.append(element("p", "pledge-card-message", "“" + contribution.message + "”"));
   if (contribution.journeyId) {
-    const open = element("a", "text-link", "Visit journey");
+    const open = element("a", "text-link", "View gift idea");
     open.href = "journey.html?id=" + encodeURIComponent(contribution.journeyId);
     main.append(open);
   }
-  card.append(image, main);
+  card.append(media, main);
   return card;
 }
 
@@ -239,11 +273,11 @@ async function loadDashboard(feedback) {
 
     own.replaceChildren();
     if (journeys.length) journeys.forEach((journey) => own.append(journeyCard(journey, feedback)));
-    else own.append(emptyState("Your next journey starts here.", "A place for an experience, a skill, or something you hope to make happen.", "create-journey.html", "Create your first journey"));
+    else own.append(emptyState("Start with a gift idea.", "Choose something you would love to receive, learn or experience.", "create-journey.html", "Create your first gift idea"));
 
     part.replaceChildren();
     if (contributions.length) contributions.forEach((contribution) => part.append(pledgeCard(contribution)));
-    else part.append(emptyState("Your generosity starts with a story.", "Open a shared journey to record a pledge. Pledges are saved as support; no payment is taken.", "how-it-works.html", "How WOVEN works"));
+    else part.append(emptyState("Your first pledge starts with an invitation.", "When someone shares a gift idea, you can choose whether to pledge. No payment is taken.", "how-it-works.html", "How WOVEN works"));
   } catch (error) {
     feedback.textContent = "We couldn't load your WOVEN space. " + error.message;
   }

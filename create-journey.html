@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f2e8">
-  <meta name="description" content="Create a shared aspiration with WOVEN.">
-  <title>Create Journey | WOVEN</title>
+  <meta name="description" content="Create a gift idea to share with the people you love.">
+  <title>Create a Gift Idea | WOVEN</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
@@ -19,18 +19,18 @@
   <div data-site-header></div>
   <main id="main">
     <section class="page-intro container">
-      <p class="eyebrow">Your journey starts here</p>
-      <h1>What would you love to make happen?</h1>
-      <p class="lead">Start with something that matters to you. You can shape the details as you go.</p>
+      <p class="eyebrow">Start with what you’d love</p>
+      <h1>What gift would make you happy?</h1>
+      <p class="lead">Share an item, experience or goal. The people you invite can choose whether to pledge and how much.</p>
     </section>
     <section class="section--tight container">
       <form class="card narrow" data-journey-form>
         <div class="field">
-          <label for="title">What is your aspiration?</label>
-          <input id="title" name="title" placeholder="e.g. Learn to sail" required maxlength="100">
+          <label for="title">Give your gift idea a name</label>
+          <input id="title" name="title" placeholder="e.g. A weekend sailing course" required maxlength="100">
         </div>
         <div class="field">
-          <label for="kind">What kind of journey is it?</label>
+          <label for="kind">What kind of gift is it?</label>
           <select id="kind" name="kind">
             <option>Experience</option>
             <option>Learn something</option>
@@ -40,25 +40,25 @@
           </select>
         </div>
         <div class="field">
-          <label for="description">Why does it matter to you?</label>
-          <textarea id="description" name="description" maxlength="2000" placeholder="Share a little about what you'd love to do..."></textarea>
+          <label for="description">Why would you love it?</label>
+          <textarea id="description" name="description" maxlength="2000" placeholder="Tell your people what makes this gift special..."></textarea>
         </div>
         <div class="field">
-          <label for="product-url">Product or experience link (optional)</label>
+          <label for="product-url">Link to the item or experience (optional)</label>
           <input id="product-url" name="productUrl" type="url" inputmode="url" placeholder="https://…">
-          <p class="form-note">WOVEN will try to show the product name, photo, and price from the link. You can still add a journey if the shop blocks previews.</p>
+          <p class="form-note">WOVEN will try to show the name, photo and price from the link. You can still add your gift idea if the shop blocks previews.</p>
         </div>
         <div class="field">
-          <label for="target">Approximate target amount in euros (optional)</label>
+          <label for="target">Approximate gift cost in euros (optional)</label>
           <input id="target" name="targetAmount" type="number" min="0" max="1000000" step="1" placeholder="e.g. 500">
         </div>
         <label class="check-row">
           <input name="share" type="checkbox" value="yes">
-          <span>Allow people with this private link to view the journey and leave a voluntary pledge.</span>
+          <span>Allow people with this private link to view the gift idea and leave a voluntary pledge.</span>
         </label>
-        <p class="notice notice--form">Journeys are private by default. Link sharing is optional. Pledges are recorded in WOVEN but no payment is taken.</p>
+        <p class="notice notice--form">Your gift idea is private by default. Link sharing is optional. Pledges are recorded in WOVEN; no payment is taken.</p>
         <p class="journey-feedback" data-form-feedback role="status" aria-live="polite"></p>
-        <button class="button" type="submit">Save my journey <span aria-hidden="true">→</span></button>
+        <button class="button" type="submit">Save my gift idea <span aria-hidden="true">→</span></button>
       </form>
     </section>
   </main>

@@ -65,7 +65,7 @@ export async function initializeJourney() {
   if (!view) return;
   const id = new URLSearchParams(window.location.search).get("id");
   if (!id) {
-    showError("Open a journey from your WOVEN space or use the private link shared with you.");
+    showError("Open a gift idea from your WOVEN space or use the private link shared with you.");
     return;
   }
 
@@ -73,10 +73,10 @@ export async function initializeJourney() {
     const { journey } = await api(`/api/journeys/${encodeURIComponent(id)}`);
     document.title = `${journey.title} | WOVEN`;
     document.querySelector("[data-journey-title]").textContent = journey.title;
-    document.querySelector("[data-journey-kind]").textContent = journey.kind || "Shared journey";
-    document.querySelector("[data-journey-summary]").textContent = journey.description || "An aspiration shared with the people who care.";
-    document.querySelector("[data-journey-description-heading]").textContent = `A little room for ${journey.title.toLocaleLowerCase()}.`;
-    document.querySelector("[data-journey-description]").textContent = journey.description || "This journey is an invitation to be part of something meaningful.";
+    document.querySelector("[data-journey-kind]").textContent = journey.kind || "Shared gift idea";
+    document.querySelector("[data-journey-summary]").textContent = journey.description || "A gift idea shared with the people who care.";
+    document.querySelector("[data-journey-description-heading]").textContent = `Why ${journey.title.toLocaleLowerCase()} matters.`;
+    document.querySelector("[data-journey-description]").textContent = journey.description || "This gift idea is an invitation to be part of something meaningful.";
     document.querySelector("[data-journey-owner]").textContent = journey.ownerName || "someone";
     if (journey.productUrl) {
       const preview = document.querySelector("[data-product-preview]");
@@ -108,6 +108,6 @@ export async function initializeJourney() {
     form.hidden = false;
     bindContributionForm(journey);
   } catch (error) {
-    showError(error.status === 404 ? "This journey is private, unavailable, or its link has been turned off." : error.message);
+    showError(error.status === 404 ? "This gift idea is private, unavailable, or its link has been turned off." : error.message);
   }
 }
