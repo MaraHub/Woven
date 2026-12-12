@@ -166,8 +166,8 @@ button.text-link:disabled { color: var(--muted); cursor: not-allowed; opacity: .
 .locale-toggle { min-height: 38px; padding: 0 7px; border: 0; background: transparent; color: var(--forest); font-size: .82rem; font-weight: 700; cursor: pointer; }
 .locale-toggle:hover { color: var(--ochre-ink); }
 .brand { width: 130px; }
-.brand img { max-height: 46px; }
-@media (max-width: 680px) { .brand { width: 110px; } .header-actions { gap: 7px; } .locale-toggle { padding-inline: 5px; font-size: .76rem; } }
+.brand img { max-height: 74px; }
+@media (max-width: 680px) { .brand { width: 96px; } .brand img { max-height: 58px; } .header-actions { gap: 7px; } .locale-toggle { padding-inline: 5px; font-size: .76rem; } }
 
 .dashboard-stat-card { position: relative; min-height: 144px; padding: 23px 26px; overflow: hidden; }
 .dashboard-stat-card::after { position: absolute; right: -24px; bottom: -48px; width: 140px; height: 140px; border: 1px solid var(--line); border-radius: 50%; content: ""; opacity: .7; }
